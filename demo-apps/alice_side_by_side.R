@@ -29,6 +29,7 @@ load <- function(new_data = FALSE) {
     econdis_geom <- readRDS(here::here("data-files", "econdis_geom"))
     wards_projected <- readRDS(here::here("data-files", "wards_2022_wgs84"))
     tract_election_geo <- readRDS(here::here("data-files", "dc_turnout_by_tract_2024"))
+    schools_clustering_cleaned_ind <- readRDS(here::here("data-files", "schools_clustering_cleaned_ind"))
   }
   # 2.2 Remote Data ----
     if (new_data == TRUE) {
@@ -956,7 +957,27 @@ load <- function(new_data = FALSE) {
       mutate(estimate = case_when(variable %in% c("Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita") ~ round(as.numeric(estimate) / pop, 2),
         .default = as.numeric(estimate)
       ))
+    
+    schools_clustering <- read.csv(here::here("data-files", "schools_clustering_results.csv"))
 
+    schools_clustering_cleaned_ind <- schools_clustering |>
+      select(-clusters_agglo)
+    
+    dcps_locs_clusters <-   st_read(here::here("data-files", "dcps_geom"), quiet = TRUE) |>
+      st_transform(4326) |>
+      mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+      rename(school_code = SCHOOL_ID) |>
+      select(c(school_code, SCHOOL_NAM, geometry)) |>
+      distinct(school_code, .keep_all = TRUE)
+    
+    schools_clustering_cleaned_ind <- schools_clustering_cleaned_ind |>
+      left_join(dcps_locs_clusters, by = "school_code")
+    
+    clusters_grouped <- schools_clustering_cleaned_ind |>
+      group_by(cluster) |>
+      summarize(cluster_counts = n())
+    
+    
     # rory repeat
     blocks_sf <- blocks(state = "DC", year = 2020) |>
       st_transform(4326)
@@ -1060,6 +1081,7 @@ load <- function(new_data = FALSE) {
     saveRDS(elascores_geom, file = here::here("data-files", "elascores_geom"))
     saveRDS(mathscores_geom, file = here::here("data-files", "mathscores_geom"))
     saveRDS(econdis_geom, file = here::here("data-files", "econdis_geom"))
+    saveRDS(schools_clustering_cleaned_ind, file = here::here("data-files", "schools_clustering_cleaned_ind"))
   }
   # 2.2.16 School Indicator Data (attendance + pre-k CLASS scores) ====
 
@@ -2111,10 +2133,25 @@ platform for public reporting, equitable resource allocation, and data-driven de
             leafletOutput("sc_school_map", height = "450px")
           )
         )
+      ),
+      # Adding Clustering Tab ----
+      tabPanel(
+        "Mockup Clustering",
+        fluidRow(
+          column(
+            width = 8,
+            h4("Section 1: Visualizing School Clustering")
+          ),
+          column(
+            width = 6,
+            leafletOutput("clusters_map", height = "450px")
+          )# choose variables
+          # the two side by side plots
       )
+      
     )
     )
-  
+  )
   
   # reactive function, will continue changes
   # since its reactive, will call back
@@ -3278,6 +3315,28 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
     }) |>
       bindEvent(input$clear_school_selection)
+    
+    # 4.1.7 Mockup Clusters Tab ----
+    # Pass the full sf object, or convert sfc back using st_as_sf()
+      pts <- st_as_sf(schools_clustering_cleaned_ind) 
+      
+    
+      output$clusters_map <- renderLeaflet({
+        leaflet(pts) |>
+          leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+          addCircleMarkers(
+            radius = 5, color = cluster, weight = 1, fillColor = cluster, fillOpacity = 0.8,
+           # label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+            layerId = SCHOOL_NAM
+          )
+      })
+      
+    
+    
+    
+    
+    
+    
   }
 
     # 5.1 Run App ----

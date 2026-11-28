@@ -5,7 +5,8 @@ format: html
 
 ```{r}
 library(tidyverse)
-data <- readRDS(here::here("data-files", "data"))
+data <- readRDS(here::here("data-files", "data")) |>
+  select(-geometry)
 
 ```
 
@@ -108,6 +109,26 @@ ggplot(key_variables_df, aes(factor(ward), estimate)) +
   facet_wrap(~ variable, scales = "free_y") +
   labs(x = "Ward", y = "Estimate") +
   theme_minimal() 
+```
+
+```{r}
+wider_data <- pivot_wider(key_variables_df, values_from = estimate, names_from = variable)
+
+clean_wider <- na.omit(wider_data)
+```
+
+
+
+```{r}
+ggplot(wider_data, aes(x = 'Poverty Rate (%)', y = '% of Students Chronically Absent, 24-25')) +
+  geom_jitter(width = 0.15, color = "steelblue", alpha = 0.6, size = 1.5) +
+  facet_wrap(~ ward, scales = "free_y") +
+  labs(x = "Variable", y = "Estimate") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        axis.text.y = element_blank())
+
+
 ```
 
 
