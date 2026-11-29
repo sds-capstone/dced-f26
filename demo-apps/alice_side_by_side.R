@@ -31,6 +31,63 @@ load <- function(new_data = FALSE) {
     tract_election_geo <- readRDS(here::here("data-files", "dc_turnout_by_tract_2024"))
     schools_clustering_cleaned_ind <- readRDS(here::here("data-files", "schools_clustering_cleaned_ind"))
   }
+  
+  cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3", "Cluster 4")
+  
+  demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
+                                 "Asian.Enrolled",
+                                 "Black.African.American.Enrolled",
+                                 "Children.in.Foster.Care.Enrolled",
+                                 "Economically.Disadvantaged.Enrolled",
+                                 "English.Learners.Enrolled",
+                                 "Hispanic.Latino.of.Any.Race.Enrolled",
+                                 "Homeless.Enrolled",
+                                 "Military.Connected.Enrolled",
+                                 "Native.Hawaiian.Other.Pacific.Islander.Enrolled",
+                                 "Overage.Enrolled",
+                                 "Students.with.Disabilities.Enrolled",
+                                 "Two.or.More.Races.Enrolled",
+                                 "White.Enrolled")
+  
+  school_var_clustering = c(
+    "Four.Year.Graduation.Rate",
+    "Five.Year.Graduation.Rate",
+    "X6.Month.Postsecondary.Enrollment..2023.24.Graduates.",
+    "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements",
+    "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements",
+    "Chronically.Absent..K.12.",
+    "Chronically.Truant..Compulsory.Age.",
+    "CLASS...Pre.K.Classroom.Organization",
+    "CLASS...Pre.K.Emotional.Support",
+    "CLASS...Pre.K.Instructional.Support"
+  )
+  
+  variable_labels_clustering <- c(
+    "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
+    "Asian.Enrolled" = "Asian Enrollment",
+    "Black.African.American.Enrolled" = "Black / African American Enrollment",
+    "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
+    "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
+    "English.Learners.Enrolled" = "English Learners",
+    "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
+    "Homeless.Enrolled" = "Students Experiencing Homelessness",
+    "Military.Connected.Enrolled" = "Military-Connected Students",
+    "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
+    "Overage.Enrolled" = "Overage Students",
+    "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
+    "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
+    "White.Enrolled" = "White Enrollment",
+    "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
+    "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
+    "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
+    "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
+    "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
+    "Chronically.Absent..K.12." = "Chronic Absenteeism",
+    "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
+    "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
+    "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
+    "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
+  )
   # 2.2 Remote Data ----
     if (new_data == TRUE) {
       # reading in voter turnout by tract, because the data source won't update itself across different years
@@ -977,7 +1034,35 @@ load <- function(new_data = FALSE) {
       group_by(cluster) |>
       summarize(cluster_counts = n())
     
+    cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3")
     
+    
+    demographic_var_clustering = c('American Indian/Alaskan Native Enrolled',
+                                   'Asian Enrolled',
+                                   'Black/African-American Enrolled',
+                                   'Children in Foster Care Enrolled',
+                                   'Economically Disadvantaged Enrolled',
+                                   'English Learners Enrolled',
+                                   'Hispanic/Latino of Any Race Enrolled',
+                                   'Homeless Enrolled',
+                                   'Native Hawaiian/Other Pacific Islander Enrolled',
+                                   'Students with Disabilities Enrolled',
+                                   'Two or More Races Enrolled',
+                                   'White Enrolled',
+                                   "Overage Enrolled")
+    
+    school_var_clustering = c(
+      'Four-Year Graduation Rate',
+      'Five-Year Graduation Rate',
+      '6-Month Postsecondary Enrollment (2023-24 Graduates)',
+      'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
+      'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
+      'Chronically Absent (K-12)',
+      'Chronically Truant (Compulsory Age)',
+      'CLASS - Pre-K Classroom Organization',
+      'CLASS - Pre-K Emotional Support',
+      'CLASS - Pre-K Instructional Support'
+    )
     # rory repeat
     blocks_sf <- blocks(state = "DC", year = 2020) |>
       st_transform(4326)
@@ -1315,6 +1400,33 @@ load <- function(new_data = FALSE) {
     "Four-Year Graduation Rate",
     "Pre-K Chronic Absenteeism Rate",
     "Student Economic Disadvantage"
+  )
+  
+  variable_labels_clustering <- c(
+    "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
+    "Asian.Enrolled" = "Asian Enrollment",
+    "Black.African.American.Enrolled" = "Black / African American Enrollment",
+    "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
+    "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
+    "English.Learners.Enrolled" = "English Learners",
+    "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
+    "Homeless.Enrolled" = "Students Experiencing Homelessness",
+    "Military.Connected.Enrolled" = "Military-Connected Students",
+    "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
+    "Overage.Enrolled" = "Overage Students",
+    "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
+    "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
+    "White.Enrolled" = "White Enrollment",
+    "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
+    "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
+    "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
+    "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
+    "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
+    "Chronically.Absent..K.12." = "Chronic Absenteeism",
+    "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
+    "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
+    "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
+    "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
   )
 
   # 2.4 Theming ----
@@ -2135,19 +2247,44 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
       ),
       # Adding Clustering Tab ----
+      
       tabPanel(
         "Mockup Clustering",
         fluidRow(
           column(
-            width = 8,
-            h4("Section 1: Visualizing School Clustering")
-          ),
-          column(
             width = 6,
+            selectInput("cluster_var", 
+                        "Cluster to Visualize",
+            choices = cluster_var,
+            selected = "All Clusters"
+          )),
+        ),
+        fluidRow(
+          column(
+            width = 12,
+            h4("Section 1: Visualizing School Clustering"),
             leafletOutput("clusters_map", height = "450px")
-          )# choose variables
-          # the two side by side plots
+          )
+      ),
+      fluidRow(
+        column(
+          width = 12,
+          h4("Section 2: Summary Statistics")
+        )
+      ),
+      fluidRow(
+        column(
+          width = 6,
+          h5("Demographic Characteristics"),
+          tableOutput("demographic_summary")
+        ),
+        column(
+          width = 6,
+          h5("School-Level Characteristics"),
+          tableOutput("school_summary")
+        )
       )
+      
       
     )
     )
@@ -3320,21 +3457,89 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # Pass the full sf object, or convert sfc back using st_as_sf()
       pts <- st_as_sf(schools_clustering_cleaned_ind) 
       
-    
+      clusters_data <- reactive ({
+        d <- pts 
+        if (input$cluster_var != "All Clusters"){
+          selected_cluster <- as.numeric(
+            gsub("Cluster ", "", input$cluster_var)
+          ) -1
+          d <- d |>
+            filter(cluster == selected_cluster)
+        }
+        d
+      })
       output$clusters_map <- renderLeaflet({
-        leaflet(pts) |>
+        d <- clusters_data()
+        cluster_colors <- c(
+          "0" = "#FOFFFF",
+          "1" = "#B0E2FF",
+          "2" = "#AB82FF",
+          "3" = "#5D478B"
+          
+        )
+        
+        leaflet(d) |>
           leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
           addCircleMarkers(
-            radius = 5, color = cluster, weight = 1, fillColor = cluster, fillOpacity = 0.8,
-           # label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-            layerId = SCHOOL_NAM
+
+            radius = 5, 
+            weight = 1, 
+            #color = "black",
+            fillColor = ~case_when(
+              cluster == 0 ~ "#B9DDF2",
+              cluster == 1 ~ "#8CBAE8",
+              cluster == 2 ~ "#9279C5",
+              cluster == 3 ~ "#593A91",
+              TRUE ~ "#808080"
+            ), 
+            fillOpacity = 0.8, 
+            label = ~ paste0("School: ", SCHOOL_NAM,
+                             " | Cluster: ", cluster + 1),
+            layerId = ~SCHOOL_NAM
+          ) |>
+          addLegend(
+            position = "bottomright",
+            colors = c(
+              "#B9DDF2",
+              "#8CBAE8",
+              "#9279C5",
+              "#593A91"),
+            labels = paste("Cluster", 1:4),
+            title = "Cluster Assignments",
+            opacity = 0.9
           )
       })
       
     
-    
-    
-    
+      summary_stats_cluster <- function(data, variables) {
+        
+        vals <- data |>
+          st_drop_geometry() |>
+          select(all_of(variables))
+        
+        data.frame(
+          Variable = unname(variable_labels_clustering[variables]),
+          n = sapply(vals, function(x) sum(!is.na(x))),
+          median = sapply(vals, function(x) median(x, na.rm = TRUE)),
+          mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
+          sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
+        ) |>
+          mutate(
+            across(c(median, mean, sd), ~round(.x, 2))
+          )
+      
+        
+      }
+      # Demographic summary statistics
+      output$demographic_summary <- renderTable({
+        summary_stats_cluster(clusters_data(), demographic_var_clustering)
+      })
+      
+      # School-level summary statistics
+      output$school_summary <- renderTable({
+        summary_stats_cluster(clusters_data(), school_var_clustering)
+      })
+      
     
     
   }
