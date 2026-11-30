@@ -1958,51 +1958,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
           )
         )
       ),
-      # 3.1.4 Regression Tab ----
-      # title explanation
-      tabPanel(
-        "Regression",
-        p("What is the impact of Variable 1 on the outcome variable, while controlling for Variable 2?"),
-        fluidRow(
-          # drop down to select var1
-          column(
-            width = 6,
-            selectInput("var_reg1", "Indicator Variable 1",
-              choices = indicator_vars,
-              selected = "Chronic Absenteeism Rates by School"
-            )
-          ),
-          # dropdonw to select var2
-          column(
-            width = 6,
-            selectInput("var_reg2", "Indicator Variable 2",
-              choices = indicator_vars,
-              selected = "PreK Enrollment 2023-24"
-            )
-          ),
-          # dropdown to select var3 (outcome var)
-          column(
-            width = 6,
-            selectInput("var_reg3", "Outcome Variable",
-                        choices = outcome_vars
-            )
-          )
-        ),
-        # super quick label- need to change
-        h4("Simple Linear Regression Between Variables"),
-        # text description
-        textOutput("reg_interpretation"),
-        # coef table
-        h4("Coefficient table"),
-        # regression table
-        tableOutput("reg_table"),
-        # scatterplot with var 1 and chronic abs, fitted value lined is
-        # plotly so you can hover over points and lines
-        plotly::plotlyOutput("reg_scatter", height = "400px"),
-        # residual plot
-        textOutput("assumptions_text"),
-        plotOutput("reg_assumptions", height = "400px")
-      ),
       # 3.1.5 Mockup Scatterplot Tab ----
       # just for making scatterplots, not really for interpreting
       tabPanel(
