@@ -274,18 +274,7 @@ load <- function(new_data = FALSE) {
         SCHOOL_ID = as.integer(SCHOOL_ID)
       )
 
-    # Joining shapefile and csv! Going to be honest I copied some of Una's code for this part!
-    geo_abs_joined <- left_join(schools_shapefile, abs_clean, by = "SCHOOL_ID") |>
-      filter(!is.na(percent_abs)) |>
-      st_transform(crs = "WGS84") |>
-      mutate(
-        variable = "% of Students Chronically Absent, 24-25",
-        estimate = percent_abs,
-        short_name = SCHOOL_NAM
-      ) |>
-      select(variable, estimate, short_name, geometry)
-
-
+    # ALICE! come back and fix THIS part! … qwerty123 ... LINE 294!
     # now this is DIFFERENT absenteeism... OSSE !!!
     # this is NOT PERCENT LIKE CHECKBOX, this is METRIC SCORE
     # absentee by demographic breakdown
