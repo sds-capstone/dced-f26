@@ -11,8 +11,6 @@ library(tigris)
 library(arcgislayers)
 library(readxl)
 library(bslib)
-library(see)
-library(performance)
 
 # 2. Loading Function ----
 load <- function(new_data = FALSE) {
@@ -20,7 +18,6 @@ load <- function(new_data = FALSE) {
   if (new_data == FALSE) {
     data <- readRDS(here::here("data-files", "data"))
     block_long <- readRDS(here::here("data-files", "block_long"))
-    tract_data <- readRDS(here::here("data-files", "tract_data"))
     geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
@@ -1132,34 +1129,9 @@ load <- function(new_data = FALSE) {
       st_as_sf() |>
       select(variable, estimate, short_name, neighborhood, ward, geometry, percent, dollars, pop)
 
-    # this part is iffy but i did mean absenteeism of the schools in each tract for NOW
-    tract_abs <- geo_abs_joined |>
-      st_join(select(tracts, tract = NAMELSAD), join = st_within) |>
-      st_drop_geometry() |>
-      filter(!is.na(tract)) |>
-      group_by(tract) |>
-      summarize(
-        `Absentee Rate` = mean(estimate, na.rm = TRUE),
-        n_schools = n(),
-        .groups = "drop"
-      )
-
-    # tract vars -> one value per tract (average of its tracts)
-    tract_vars <- data |>
-      st_drop_geometry() |>
-      filter(variable != unique(geo_abs_joined$variable), !is.na(short_name)) |>
-      group_by(tract = short_name, variable) |>
-      summarize(estimate = mean(estimate, na.rm = TRUE), .groups = "drop") |>
-      pivot_wider(names_from = variable, values_from = estimate)
-
-    # theres only one row for tract- join by tract
-    tract_data <- left_join(tract_abs, tract_vars, by = "tract")
-
-
     # i tried to save everything to data files so make sure it works when u run
     saveRDS(data, file = here::here("data-files", "data"))
     saveRDS(block_long, file = here::here("data-files", "block_long"))
-    saveRDS(tract_data, file = here::here("data-files", "tract_data"))
     saveRDS(geo_abs_joined, file = here::here("data-files", "geo_abs_joined"))
     saveRDS(dc_parks_overlay, file = here::here("data-files", "dc_parks_overlay"))
     saveRDS(air_quality_by_sites_sf, file = here::here("data-files", "air_quality_by_sites_sf"))
@@ -1306,26 +1278,6 @@ load <- function(new_data = FALSE) {
   )
 
   abs_var <- unique(geo_abs_joined$variable)
-
-  # filtering variables to exclude indicator variables
-  outcome_vars <- colnames(tract_data)
-  
-  outcome_vars <- outcome_vars[!(outcome_vars %in% c("tract", "n_schools", "Absentee Rate", "PreK Enrollment 2023-24"))]
-  
-  # filtering variables to exclude outcome variables
-  indicator_vars <- colnames(tract_data)
-  
-  indicator_vars <- indicator_vars[indicator_vars %in% c("Absentee Rate", "PreK Enrollment 2023-24")]
-
-  ## not relevant to map. renaming variables for the regression tab, do you guys like the 10-point thing?
-  reg_steps <- c(
-    "PreK Enrollment 2023-24" = 10,
-    "Absentee Rate" = 10
-  )
-  reg_step_text <- c(
-    "PreK Enrollment 2023-24" = "10-person increase",
-    "Absentee Rate" = "10-point increase"
-  )
 
   # this is for fixing the legend so the NA value part goes below the legend
   css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
@@ -1957,51 +1909,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
             plotOutput("hist_block", height = "250px")
           )
         )
-      ),
-      # 3.1.4 Regression Tab ----
-      # title explanation
-      tabPanel(
-        "Regression",
-        p("What is the impact of Variable 1 on the outcome variable, while controlling for Variable 2?"),
-        fluidRow(
-          # drop down to select var1
-          column(
-            width = 6,
-            selectInput("var_reg1", "Indicator Variable 1",
-              choices = indicator_vars,
-              selected = "Chronic Absenteeism Rates by School"
-            )
-          ),
-          # dropdonw to select var2
-          column(
-            width = 6,
-            selectInput("var_reg2", "Indicator Variable 2",
-              choices = indicator_vars,
-              selected = "PreK Enrollment 2023-24"
-            )
-          ),
-          # dropdown to select var3 (outcome var)
-          column(
-            width = 6,
-            selectInput("var_reg3", "Outcome Variable",
-                        choices = outcome_vars
-            )
-          )
-        ),
-        # super quick label- need to change
-        h4("Simple Linear Regression Between Variables"),
-        # text description
-        textOutput("reg_interpretation"),
-        # coef table
-        h4("Coefficient table"),
-        # regression table
-        tableOutput("reg_table"),
-        # scatterplot with var 1 and chronic abs, fitted value lined is
-        # plotly so you can hover over points and lines
-        plotly::plotlyOutput("reg_scatter", height = "400px"),
-        # residual plot
-        textOutput("assumptions_text"),
-        plotOutput("reg_assumptions", height = "400px")
       ),
       # 3.1.5 Mockup Scatterplot Tab ----
       # just for making scatterplots, not really for interpreting
@@ -2705,122 +2612,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
     })
     
-    # 4.1.6 Regression Server Functions/Outputs ----
-    
-    # tab 3 (regression)
-    # one row per tract (y = absenteeism, x1 = var 1, x2 = var 2)
-    reg_data <- reactive({
-      validate(need(input$var_reg1 != input$var_reg2, "Pick different variables."))
-      d <- tract_data |>
-        transmute(tract,
-          y  = .data[[input$var_reg3]],
-          x1 = .data[[input$var_reg1]],
-          x2 = .data[[input$var_reg2]]
-        ) |>
-        drop_na()
-      validate(need(nrow(d) > 3, "Not enough tracts with data for this pair of variables.")) # SWAP: neighborhoods
-      d
-    })
-
-    # multiple linear regression, fit by ordinary least squares (OLS)
-    reg_model <- reactive({
-      lm(y ~ x1 + x2, data = reg_data())
-    })
-
-    # coefficient table
-    output$reg_table <- renderTable(
-      {
-        broom::tidy(reg_model()) |>
-          mutate(term = recode(term,
-            "(Intercept)" = "Intercept",
-            x1 = input$var_reg1, x2 = input$var_reg2
-          )) |>
-          select(Term = term, Estimate = estimate, `Std. Error` = std.error, `p-value` = p.value)
-      },
-      digits = 3
-    )
-
-      # scatterplot: points are tracts (SWAP: neighborhoods), lines are the model's fit at low / median / high var 2
-      output$reg_scatter <- plotly::renderPlotly({
-        d <- reg_data()
-        m <- reg_model()
-        # predicted value and residual for each tract, for hovering
-        d <- d |>
-          mutate(
-            fitted = fitted(m),
-            resid = resid(m),
-            hover = paste0(
-              "Tract: ", sub("Census Tract ", "", tract),
-              "<br>", input$var_reg1, ": ", round(x1, 2),
-              "<br>", input$var_reg3, ": ", round(y, 2),
-              "<br>Predicted: ", round(fitted, 2),
-              "<br>Residual: ", round(resid, 2)
-            )
-          )
-        lvls <- c("Low (25th percentile)", "Median", "High (75th percentile)")
-        x2_vals <- unname(quantile(d$x2, c(0.25, 0.5, 0.75)))
-        lines_df <- expand_grid(
-          x1 = seq(min(d$x1), max(d$x1), length.out = 50),
-          level = lvls
-        ) |>
-          mutate(x2 = x2_vals[match(level, lvls)])
-        lines_df$fit <- predict(m, newdata = lines_df)
-        lines_df$level <- factor(lines_df$level, levels = lvls)
-
-        # hover text for the lines
-        lines_df <- lines_df |>
-          mutate(hover = paste0(
-            input$var_reg2, ": ", level, " (", round(x2, 2), ")",
-            "<br>", input$var_reg1, ": ", round(x1, 2),
-            "<br>Predicted ", input$var_reg3, ": ", round(fit, 2)
-          ))
-
-        # same colors as before (purple points, Dark2 lines)
-        plotly::plot_ly(colors = c("#1B9E77", "#D95F02", "#7570B3")) |>
-          plotly::add_markers(
-            data = d, x = ~x1, y = ~y, text = ~hover, hoverinfo = "text",
-            marker = list(color = "#8856a7", size = 9, opacity = 0.8), name = "Tracts"
-          ) |>
-          plotly::add_lines(
-            data = lines_df, x = ~x1, y = ~fit, color = ~level, text = ~hover, hoverinfo = "text",
-            line = list(width = 2)
-          ) |>
-          plotly::layout(
-            xaxis = list(title = input$var_reg1),
-            yaxis = list(title = input$var_reg3),
-            legend = list(title = list(text = paste0(input$var_reg2, ":")))
-          )
-      })
-
-      # qq plot - to test for normality
-      output$reg_assumptions <- renderPlot({
-        m <- reg_model()
-        check_model(reg_model(), check = c("linearity", "qq"))
-  
-      })
-      # interpretation of the coefficient table (shown right under the dropdowns in the ui)
-      reg_interpretation <- reactive({
-        b <- coef(reg_model())[["x1"]]
-        change <- b * reg_steps[[input$var_reg1]]
-        paste0(
-          "For every ", reg_step_text[[input$var_reg1]], " in a tract's ",
-          input$var_reg1, ", the ", input$var_reg3, " is (hypothetically) predicted to ",
-          if (change >= 0) "increase" else "decrease", " by ", round(abs(change), 2),
-          " percentage points, compared to tracts with the same level of ",
-          input$var_reg2, "."
-        )
-      })
-      output$reg_interpretation <- renderText({
-        reg_interpretation()
-      })
-
-      assumptions_text <- reactive({
-        paste0("Plots for assessing assumptions of linear regression:")
-      })
-      output$assumptions_text <- renderText({
-        assumptions_text()
-      })
-
     # 4.1.7 Mockup Scatterplot Tab ----
     # tract scatter
     # all tracts
