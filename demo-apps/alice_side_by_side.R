@@ -11,8 +11,6 @@ library(tigris)
 library(arcgislayers)
 library(readxl)
 library(bslib)
-library(see)
-library(performance)
 
 # 2. Loading Function ----
 load <- function(new_data = FALSE) {
@@ -20,7 +18,6 @@ load <- function(new_data = FALSE) {
   if (new_data == FALSE) {
     data <- readRDS(here::here("data-files", "data"))
     block_long <- readRDS(here::here("data-files", "block_long"))
-    tract_data <- readRDS(here::here("data-files", "tract_data"))
     geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
@@ -1132,34 +1129,9 @@ load <- function(new_data = FALSE) {
       st_as_sf() |>
       select(variable, estimate, short_name, neighborhood, ward, geometry, percent, dollars, pop)
 
-    # this part is iffy but i did mean absenteeism of the schools in each tract for NOW
-    tract_abs <- geo_abs_joined |>
-      st_join(select(tracts, tract = NAMELSAD), join = st_within) |>
-      st_drop_geometry() |>
-      filter(!is.na(tract)) |>
-      group_by(tract) |>
-      summarize(
-        `Absentee Rate` = mean(estimate, na.rm = TRUE),
-        n_schools = n(),
-        .groups = "drop"
-      )
-
-    # tract vars -> one value per tract (average of its tracts)
-    tract_vars <- data |>
-      st_drop_geometry() |>
-      filter(variable != unique(geo_abs_joined$variable), !is.na(short_name)) |>
-      group_by(tract = short_name, variable) |>
-      summarize(estimate = mean(estimate, na.rm = TRUE), .groups = "drop") |>
-      pivot_wider(names_from = variable, values_from = estimate)
-
-    # theres only one row for tract- join by tract
-    tract_data <- left_join(tract_abs, tract_vars, by = "tract")
-
-
     # i tried to save everything to data files so make sure it works when u run
     saveRDS(data, file = here::here("data-files", "data"))
     saveRDS(block_long, file = here::here("data-files", "block_long"))
-    saveRDS(tract_data, file = here::here("data-files", "tract_data"))
     saveRDS(geo_abs_joined, file = here::here("data-files", "geo_abs_joined"))
     saveRDS(dc_parks_overlay, file = here::here("data-files", "dc_parks_overlay"))
     saveRDS(air_quality_by_sites_sf, file = here::here("data-files", "air_quality_by_sites_sf"))
@@ -1306,26 +1278,6 @@ load <- function(new_data = FALSE) {
   )
 
   abs_var <- unique(geo_abs_joined$variable)
-
-  # filtering variables to exclude indicator variables
-  outcome_vars <- colnames(tract_data)
-  
-  outcome_vars <- outcome_vars[!(outcome_vars %in% c("tract", "n_schools", "Absentee Rate", "PreK Enrollment 2023-24"))]
-  
-  # filtering variables to exclude outcome variables
-  indicator_vars <- colnames(tract_data)
-  
-  indicator_vars <- indicator_vars[indicator_vars %in% c("Absentee Rate", "PreK Enrollment 2023-24")]
-
-  ## not relevant to map. renaming variables for the regression tab, do you guys like the 10-point thing?
-  reg_steps <- c(
-    "PreK Enrollment 2023-24" = 10,
-    "Absentee Rate" = 10
-  )
-  reg_step_text <- c(
-    "PreK Enrollment 2023-24" = "10-person increase",
-    "Absentee Rate" = "10-point increase"
-  )
 
   # this is for fixing the legend so the NA value part goes below the legend
   css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
