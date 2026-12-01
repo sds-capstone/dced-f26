@@ -206,7 +206,11 @@ load <- function(new_data = FALSE) {
     # Geometry- shapefile instead of dataset
     # variable called shortname- shortens name of census tract like tract 1 etc
     # st transform from sf package, transforming everything to default coordinates
-    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent White Only" = "DP05_0037P", "Percent Foreign-Born" = "DP02_0094P"), year = 2024, state = "DC", geometry = TRUE, survey = "acs5") |>
+    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent White Only" = "DP05_0037P", "Percent Foreign-Born" = "DP02_0094P",
+      # employment rate = employment/population ratio (S2301_C03), all races and sexes
+      "Employment Rate Age 20-24" = "S2301_C03_003", "Employment Rate Age 25-29" = "S2301_C03_004",
+      # educational attainment = % of population 25+ with HS diploma (or equivalent) or higher / bachelor's or higher, all races and sexes
+      "High School Graduation Percentage" = "DP02_0067P", "Bachelor's or Higher Percentage" = "DP02_0068P"), year = 2024, state = "DC", geometry = TRUE, survey = "acs5") |>
       mutate(TRACTCE = substr(GEOID, nchar(GEOID) - 5, nchar(GEOID))) |>
       mutate(short_name = substr(NAME, 1, nchar(NAME) - 44)) |>
       st_transform(crs = 4326) |>
@@ -1274,8 +1278,12 @@ load <- function(new_data = FALSE) {
 
   # tract vars for the scatterplot tab dropdowns
   tract_scatter_vars <- c(
+    "Bachelor's or Higher Percentage",
     "Child Development Centers Per Capita",
     "Crimes Per Capita in 2025",
+    "Employment Rate Age 20-24",
+    "Employment Rate Age 25-29",
+    "High School Graduation Percentage",
     "Land Use Diversity Score (0-1)",
     "Median Household Income",
     "Parks Per Capita",
@@ -1679,6 +1687,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
                     ),
                     nav_menu(
+                      title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
+                    ),
+                    nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
                       nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
                     ),
@@ -1802,6 +1814,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     nav_menu(
                       title = tags$b("Demographic Diversity", style = "color: #194d4d"),
                       nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+                    ),
+                    nav_menu(
+                      title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
