@@ -1450,10 +1450,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Median Rent"),
                   tags$li("Nursery School and Preschool Enrollment"),
                   tags$li("Kindergarten Enrollment"),
-                  tags$li("Four-Year Graduation Rate"),
-                  tags$li("Five-Year Graduation Rate"),
-                  tags$li("6-Month Postsecondary Enrollment"),
-                  tags$li("12-Month Postsecondary Enrollment"),
                   tags$li("Employment Rate Age 20-24"),
                   tags$li("Employment Rate Age 25-29"),
                   tags$li("High School Graduation Percentage"),
@@ -1548,7 +1544,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             tags$h3("Point Data"),
             wellPanel(
               style = "border-width: 2px; border-color: black; background-color: white",
-              tags$b("Open Data D.C.:"),
+              tags$b("Office of the State Superintendent of Education:"),
               tags$p(""),
               wellPanel(
                 style = "border-width: 3px; border-color: #1d497d; background-color: white",
@@ -1570,18 +1566,33 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("8th Grade Math Scores"),
                   tags$li("School Level Economic Disadvantage")
                 )
-                ),
-                wellPanel(
-                  style = "border-width: 2px; border-color: black; background-color: white",
-                  tags$b("Point and Polygon Data:"),
-                  tags$p(""),
-                  tags$ul(
-                    tags$li("% of Students Chronically Absent by School"),
-                    tags$li("2024 Air Quality Monitoring Sites"),
-                    tags$li("Parks and Recreation Locations")
-                  )
+              ),
+              wellPanel(
+                style = "border-width: 2px; border-color: #1d497d; background-color: white",
+                tags$b("Grad and Postgrad Outcomes:"),
+                tags$ul(
+                  tags$li("Four-Year Graduation Rate"),
+                  tags$li("Five-Year Graduation Rate"),
+                  tags$li("6-Month Postsecondary Enrollment"),
+                  tags$li("12-Month Postsecondary Enrollment")
                 )
-                ),
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("Open Data D.C.:"),
+              tags$p(""),
+              wellPanel(
+                style = "border-width: 2px; border-color: black; background-color: white",
+                tags$b("Point and Polygon Data:"),
+                tags$p(""),
+                tags$ul(
+                  tags$li("% of Students Chronically Absent by School"),
+                  tags$li("2024 Air Quality Monitoring Sites"),
+                  tags$li("Parks and Recreation Locations")
+                )
+              )
+            ),
                 tags$b("Block Level Data"),
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: white",
