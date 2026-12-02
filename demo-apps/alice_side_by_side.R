@@ -1601,6 +1601,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               )
             ),
+            wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("School Profiles DC"),
+              tags$ul(
+                tags$li("Percent In-Boundary Students")
+              )
+            ),
                 tags$b("Block Level Data"),
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: white",
