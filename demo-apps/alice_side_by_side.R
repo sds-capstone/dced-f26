@@ -1245,7 +1245,7 @@ load <- function(new_data = FALSE) {
     select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
-  # scatter tab only
+  # scatter + map tabs
   school_all <- rbind(school_indicators, school_grad)
 
   # school scatter data
@@ -2413,7 +2413,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # map for the school points, make_map uses data for the colors so needed a separate one
     make_school_map <- function(map_data) {
       # colors use all schools for that variable so they stay the same when you change area
-      all_vals <- school_indicators$estimate[school_indicators$variable == unique(map_data$variable)]
+      all_vals <- school_all$estimate[school_all$variable == unique(map_data$variable)]
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = all_vals)
       suffix <- ifelse(any(map_data$percent), "%", "")
       leaflet(map_data) |>
@@ -2462,7 +2462,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4.2 Indicator & Outcome Comparison Tab - Alternative UI
     
     # defining indicator variables
-    indicator_vars <- unique(school_indicators$variable)
+    indicator_vars <- unique(school_all$variable)
     
     
     point_overlay_outcome_vars <- c(
@@ -2480,7 +2480,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       
       if (var %in% indicator_vars) {
-        d <- school_indicators |> 
+        d <- school_all |> 
           filter(variable == var)
         if (input$area_ind != "Citywide") {
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
@@ -2515,7 +2515,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       
       if (var %in% indicator_vars) {
-        d <- school_indicators |> filter(variable == var)
+        d <- school_all |> filter(variable == var)
         if (input$area_out != "Citywide") {
           d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
         }
