@@ -1365,6 +1365,7 @@ load <- function(new_data = FALSE) {
     "Chronic Absenteeism Rates by School",
     "Five-Year Graduation Rate",
     "Four-Year Graduation Rate",
+    "Percent In-Boundary Students",
     "Pre-K Chronic Absenteeism Rate",
     "Student Economic Disadvantage"
   )
