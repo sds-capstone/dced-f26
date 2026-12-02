@@ -1245,8 +1245,26 @@ load <- function(new_data = FALSE) {
     select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
+  # in boundary
+  school_inb <- read.csv(here::here("data-files", "dcps_in_boundary.csv"), colClasses = "character") |>
+    mutate(
+      variable = "Percent In-Boundary Students",
+      estimate = as.numeric(pct_in_boundary),
+      SCHOOL_ID = as.integer(school_code)
+    ) |>
+    filter(!is.na(estimate)) |>
+    left_join(school_names, by = "SCHOOL_ID") |>
+    mutate(short_name = coalesce(short_name, school_name)) |>
+    select(variable, estimate, short_name, SCHOOL_ID) |>
+    inner_join(school_locations, by = "SCHOOL_ID") |>
+    st_as_sf() |>
+    st_join(tract_areas, join = st_within) |>
+    mutate(percent = TRUE) |>
+    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    st_join(wards_projected, join = st_within)
+
   # scatter + map tabs
-  school_all <- rbind(school_indicators, school_grad)
+  school_all <- rbind(school_indicators, school_grad, school_inb)
 
   # school scatter data
   school_scatter <- school_all |>
