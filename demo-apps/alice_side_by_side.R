@@ -1661,12 +1661,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
                       tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
                       tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d")
-                      
+                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155")
                     ),
                     choiceValues = c(
                       "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage"
+                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)"
                     )
                   )
                 )
@@ -1791,11 +1795,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
                       tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
                       tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d")
+                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155")
                     ),
                     choiceValues = c(
                       "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage"
+                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)"
                     )
                   )
                 )
