@@ -1,0 +1,146 @@
+---
+title: "data_scraping_in_boundary"
+author: "Alice"
+format: html
+editor: visual
+---
+
+## Web Scraping from School Profiles DC - Percent In Boundary
+
+<https://profiles.dcps.dc.gov/>
+
+Our sponsors mentioned this earlier to us, but there isn't a way to download a file with percent in boundary for each school directly from the school profile website. You have to click on each school individually When we talked to Liz, she brought this idea back up and suggested we try writing code for web scraping to get this percentage into a csv for each school, which is over 117 schools. We want to try using web scraping to do this.
+
+Example School Profile Page:
+
+![](images/clipboard-4177835840.png){width="368"}
+
+Where you can see in boundary enrollment:
+
+![](images/clipboard-3522429714.png){width="161"}
+
+You can see in-boundary enrollment under student demographics (2025-2026). It only appears once on the page, in text "In-boundary" then there is a tab and it has a number (example: 75%). We want to scrape: the school name (and later match with the school code) and the number that comes before the percent sign, for each school.
+
+------------------------------------------------------------------------
+
+Do work on this, I'm referencing Chapter 24: Web Scraping from the R for Data Science end Edition textbook:
+
+**R for Data Science- 2nd Edition\
+**[*Chapter 24- Web Scraping*](24%20Web%20scraping)
+
+### Chapter Notes
+
+-   Web scraping = pulling data out of web pages w **rvest**
+    -   load separately with `library(rvest)`
+-   if site has an API use instead, srape when no API
+
+#### HTML basics
+
+-   A page = tree of 3 [elements]{.underline}
+    1.  start tag
+    2.  optional attributes
+    3.  contents
+    4.  \*\* and then an end tag
+-   Block elements - give page structure
+    -   `h1`, `p`, `section`
+-   Inline elements - format text inside them
+    -   `b`, `i`, `a`
+-   Attributes - name/value pairs on a tag
+    -   `class` and `id` attributes - most useful for scraping
+    -   `href` - links destination
+
+#### Extracting data
+
+-   `read_html(url)` - download and parse page
+-   `minimal_html()` - you can practice on a small piece of HTML
+-   **CSS selectors:**
+    -   `p` - matches every paragraph
+    -   `.name` - matches elements w that class
+    -   `#name` - matches the one element with that id
+-   **`html_elements()`** - returns all matches
+    -   returns nothing at all when there are no matches
+-   **`html_element()`** - returns [one]{.underline} result per input
+    -   `NA` when no match for input
+-   **Key pattern**
+    -   use `html_elements()` to find the things that become rows
+    -   then use `html_element()` on those rows for each column
+-   **Getting the values out to use**
+    -   `html_text2()` - gets the text
+    -   `html_attr("href")` - gets an attribute
+        -   always returns text (need to convert to num after)
+    -   `html_table()` - turns HTML tables into tibbles
+
+#### Finding selectors
+
+-   try to find selector that matches everything you want and nothing you don't
+    -   trial and error
+-   selectorgadget or inspect tool on browser
+    -   which also has "copy selector"
+
+#### Dynamic sites 
+
+-   rvest doesn't run javascript
+-   if a page builds its content with JavaScript, `read_html()` won't see it
+-   chromote = chrome browser instead use
+
+------------------------------------------------------------------------
+
+#### Sooooo....
+
+-   profile page is javascript, but read_html() should still work on each school profile page
+-   Rows and columns pattern:
+    -   `html_elements("tr[id]")` - one table row per school
+    -   `html_element()` - pulls each school's name
+    -   `html_attr()` - pulls its code and link
+-   Text and attributes:
+    -   `html_text2()` gets the school name and the "69%" text.
+    -   `html_attr("id")` gets the school code, and `html_attr("href")` gets the link.
+    -   `parse_number()` turns "69%" into 69, like the IMDB example.
+-   Selector choice:
+    -   targets row whose label is exactly "In-boundary" so it can't grab "At Risk" or "Special education" by mistake
+
+------------------------------------------------------------------------
+
+(Cautious) code for this... needs to be checked
+
+```{r}
+library(tidyverse)
+library(rvest)
+
+# school list
+school_list_page <- read_html("https://profiles.dcps.dc.gov/")
+
+school_rows <- school_list_page |>
+  html_elements("tr[id]")
+
+schools <- tibble(
+  school_code = school_rows |> html_attr("id"),
+  school_name = school_rows |> html_element("a.schoolname") |> html_text2(),
+  link = school_rows |> html_element("a.schoolname") |> html_attr("href")
+) |>
+  filter(!is.na(school_name)) |>
+  distinct(school_code, .keep_all = TRUE)
+```
+
+```{r}
+# one school testing!!
+get_in_boundary <- function(link) {
+  Sys.sleep(1)
+  overview_url <- paste0("https://profiles.dcps.dc.gov/DetailOverview_.aspx?school=", str_remove(link, "^/"))
+  read_html(overview_url) |>
+    html_element(xpath = "//tr[td/span[normalize-space() = 'In-boundary']]/td[2]") |>
+    html_text2()
+}
+```
+
+```{r}
+# all schools
+in_boundary <- schools |>
+  mutate(
+    in_boundary_text = map_chr(link, possibly(get_in_boundary, otherwise = NA_character_)),
+    pct_in_boundary = parse_number(in_boundary_text)
+  ) |>
+  select(school_code, school_name, pct_in_boundary, in_boundary_text)
+
+write_csv(in_boundary, here::here("data-files", "dcps_in_boundary.csv"))
+```
