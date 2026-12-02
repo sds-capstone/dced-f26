@@ -1245,8 +1245,26 @@ load <- function(new_data = FALSE) {
     select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
-  # scatter tab only
-  school_all <- rbind(school_indicators, school_grad)
+  # in boundary
+  school_inb <- read.csv(here::here("data-files", "dcps_in_boundary.csv"), colClasses = "character") |>
+    mutate(
+      variable = "Percent In-Boundary Students",
+      estimate = as.numeric(pct_in_boundary),
+      SCHOOL_ID = as.integer(school_code)
+    ) |>
+    filter(!is.na(estimate)) |>
+    left_join(school_names, by = "SCHOOL_ID") |>
+    mutate(short_name = coalesce(short_name, school_name)) |>
+    select(variable, estimate, short_name, SCHOOL_ID) |>
+    inner_join(school_locations, by = "SCHOOL_ID") |>
+    st_as_sf() |>
+    st_join(tract_areas, join = st_within) |>
+    mutate(percent = TRUE) |>
+    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    st_join(wards_projected, join = st_within)
+
+  # scatter + map tabs
+  school_all <- rbind(school_indicators, school_grad, school_inb)
 
   # school scatter data
   school_scatter <- school_all |>
@@ -1347,6 +1365,7 @@ load <- function(new_data = FALSE) {
     "Chronic Absenteeism Rates by School",
     "Five-Year Graduation Rate",
     "Four-Year Graduation Rate",
+    "Percent In-Boundary Students",
     "Pre-K Chronic Absenteeism Rate",
     "Student Economic Disadvantage"
   )
@@ -1601,6 +1620,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               )
             ),
+            wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("School Profiles DC"),
+              tags$ul(
+                tags$li("Percent In-Boundary Students")
+              )
+            ),
                 tags$b("Block Level Data"),
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: white",
@@ -1661,12 +1687,18 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
                       tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
                       tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d")
-                      
+                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+                      tags$span("Percent In-Boundary Students", style = "color: #0a3308")
                     ),
                     choiceValues = c(
                       "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage"
+                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+                      "Percent In-Boundary Students"
                     )
                   )
                 )
@@ -1791,11 +1823,18 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
                       tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
                       tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d")
+                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+                      tags$span("Percent In-Boundary Students", style = "color: #0a3308")
                     ),
                     choiceValues = c(
                       "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage"
+                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+                      "Percent In-Boundary Students"
                     )
                   )
                 )
@@ -2413,7 +2452,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # map for the school points, make_map uses data for the colors so needed a separate one
     make_school_map <- function(map_data) {
       # colors use all schools for that variable so they stay the same when you change area
-      all_vals <- school_indicators$estimate[school_indicators$variable == unique(map_data$variable)]
+      all_vals <- school_all$estimate[school_all$variable == unique(map_data$variable)]
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = all_vals)
       suffix <- ifelse(any(map_data$percent), "%", "")
       leaflet(map_data) |>
@@ -2462,7 +2501,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4.2 Indicator & Outcome Comparison Tab - Alternative UI
     
     # defining indicator variables
-    indicator_vars <- unique(school_indicators$variable)
+    indicator_vars <- unique(school_all$variable)
     
     
     point_overlay_outcome_vars <- c(
@@ -2480,7 +2519,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       
       if (var %in% indicator_vars) {
-        d <- school_indicators |> 
+        d <- school_all |> 
           filter(variable == var)
         if (input$area_ind != "Citywide") {
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
@@ -2515,7 +2554,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       
       if (var %in% indicator_vars) {
-        d <- school_indicators |> filter(variable == var)
+        d <- school_all |> filter(variable == var)
         if (input$area_out != "Citywide") {
           d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
         }
