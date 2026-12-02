@@ -85,6 +85,34 @@ load <- function(new_data = FALSE) {
     "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
     "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
   )
+  
+  pts <- st_as_sf(schools_clustering_cleaned_ind)
+  
+  cluster_colors <- c(
+    "0" = "#FOFFFF",
+    "1" = "#B0E2FF",
+    "2" = "#AB82FF",
+    "3" = "#5D478B"
+    
+  )
+  
+  summary_stats_cluster <- function(data, variables) {
+    
+    vals <- data |>
+      st_drop_geometry() |>
+      select(all_of(variables))
+    
+    data.frame(
+      Variable = unname(variable_labels_clustering[variables]),
+      n = sapply(vals, function(x) sum(!is.na(x))),
+      median = sapply(vals, function(x) median(x, na.rm = TRUE)),
+      mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
+      sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
+    ) |>
+      mutate(
+        across(c(median, mean, sd), ~round(.x, 2))
+      )
+  }
   # 2.2 Remote Data ----
     if (new_data == TRUE) {
       # reading in voter turnout by tract, because the data source won't update itself across different years
@@ -1053,6 +1081,34 @@ load <- function(new_data = FALSE) {
       'CLASS - Pre-K Emotional Support',
       'CLASS - Pre-K Instructional Support'
     )
+    
+    pts <- st_as_sf(schools_clustering_cleaned_ind)
+    
+    cluster_colors <- c(
+      "0" = "#FOFFFF",
+      "1" = "#B0E2FF",
+      "2" = "#AB82FF",
+      "3" = "#5D478B"
+      
+    )
+    
+    summary_stats_cluster <- function(data, variables) {
+      
+      vals <- data |>
+        st_drop_geometry() |>
+        select(all_of(variables))
+      
+      data.frame(
+        Variable = unname(variable_labels_clustering[variables]),
+        n = sapply(vals, function(x) sum(!is.na(x))),
+        median = sapply(vals, function(x) median(x, na.rm = TRUE)),
+        mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
+        sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
+      ) |>
+        mutate(
+          across(c(median, mean, sd), ~round(.x, 2))
+        )
+    }
     # rory repeat
     blocks_sf <- blocks(state = "DC", year = 2020) |>
       st_transform(4326)
@@ -2046,40 +2102,51 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             selectInput("cluster_var", 
                         "Cluster to Visualize",
-            choices = cluster_var,
-            selected = "All Clusters"
-          )),
-        ),
-        fluidRow(
-          column(
-            width = 12,
-            h4("Section 1: Visualizing School Clustering"),
-            leafletOutput("clusters_map", height = "450px")
-          )
-      ),
-      fluidRow(
-        column(
-          width = 12,
-          h4("Section 2: Summary Statistics")
-        )
-      ),
-      fluidRow(
-        column(
-          width = 6,
-          h5("Demographic Characteristics"),
-          tableOutput("demographic_summary")
-        ),
-        column(
-          width = 6,
-          h5("School-Level Characteristics"),
-          tableOutput("school_summary")
-        )
+                        choices = cluster_var,
+                        selected = "All Clusters"
+            ))),
+        tabsetPanel(
+          id = "wizard",
+          type = "hidden",
+          
+          
+          tabPanel("page_1",
+                   h4("Guided School Clustering Walkthrough"),
+                   "Step 1: Visualizing School Clustering",
+                   leafletOutput("clusters_map", height = "450px"),
+                   br(),
+                   actionButton("page_1_next", "Next")
+                   ),
+          
+          
+          
+          tabPanel("page_2",
+                   h4("Guided School Clustering Walkthrough"),
+                   "Section 2: Summary Statistics by Cluster",
+                   br(),
+                   "We have identified 4 hierarchical demographic clusters within the Washington D.C. schools. Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
+                   
+                   
+                   fluidRow(
+                     column(
+                       width = 6,
+                       h5("Demographic Characteristics"),
+                       tableOutput("demographic_summary")
+                     ),
+                     column(
+                       width = 6,
+                       h5("School-Level Characteristics"),
+                       tableOutput("school_summary")
+                     ),
+                     br(),
+                     actionButton("page_2_prev", "Prev")
+                   ),
+      
+    )
+    )
       )
-      
-      
-    )
-    )
-  )
+    ))
+  
   
   # reactive function, will continue changes
   # since its reactive, will call back
@@ -2087,7 +2154,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
   
   
   # 4.1 Server Function ----
-  server <- function(input, output) {
+  server <- function(input, output, session) {
     print(input)
     # 4.1.1 Reactive Filters for Maps ----
     # reactive filter for map1
@@ -2122,7 +2189,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       d
     })
-    # same thing for filter 2
+    # same thing for filter 
     filtered2 <- reactive({
       d <- data |> filter(variable == input$var2)
       if (input$area2 != "Citywide") {
@@ -2173,7 +2240,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               case_when(dollars == TRUE ~ "$",
                 .default = ""
               ),
-              case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
+              case_when(!isna(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
                 .default = "No data"
               ),
               case_when(percent == TRUE ~ "%",
@@ -3129,9 +3196,23 @@ platform for public reporting, equitable resource allocation, and data-driven de
       bindEvent(input$clear_school_selection)
     
     # 4.1.7 Mockup Clusters Tab ----
-    # Pass the full sf object, or convert sfc back using st_as_sf()
-      pts <- st_as_sf(schools_clustering_cleaned_ind) 
+    
+    
+    # data needed for this portion of the server
+    
       
+    # Wizard Navigation
+    
+    switch_page <- function(i) {
+      updateTabsetPanel(session, inputId = "wizard", selected = paste0("page_", i))
+    }
+    
+    observeEvent(input$page_1_next, switch_page(2))
+    observeEvent(input$page_2_prev, switch_page(1))
+    observeEvent(input$page_1_next, print("next clicked"))
+    
+    
+    # Shared Reactive Data  
       clusters_data <- reactive ({
         d <- pts 
         if (input$cluster_var != "All Clusters"){
@@ -3143,68 +3224,35 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
         d
       })
+      
+      
+      # Page 1 Outputs
+      
       output$clusters_map <- renderLeaflet({
         d <- clusters_data()
-        cluster_colors <- c(
-          "0" = "#FOFFFF",
-          "1" = "#B0E2FF",
-          "2" = "#AB82FF",
-          "3" = "#5D478B"
-          
-        )
-        
+      
         leaflet(d) |>
-          leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+         addProviderTiles("Stadia.StamenTonerLite") |>
           addCircleMarkers(
-
-            radius = 5, 
-            weight = 1, 
-            #color = "black",
-            fillColor = ~case_when(
-              cluster == 0 ~ "#B9DDF2",
-              cluster == 1 ~ "#8CBAE8",
-              cluster == 2 ~ "#9279C5",
-              cluster == 3 ~ "#593A91",
-              TRUE ~ "#808080"
-            ), 
-            fillOpacity = 0.8, 
-            label = ~ paste0("School: ", SCHOOL_NAM,
-                             " | Cluster: ", cluster + 1),
-            layerId = ~SCHOOL_NAM
+            radius      = 5,
+            weight      = 1,
+            fillColor   = ~ unname(cluster_colors[as.character(cluster)]),
+            fillOpacity = 0.8,
+            label       = ~ paste0("School: ", SCHOOL_NAM, " | Cluster: ", cluster + 1),
+            layerId     = ~ SCHOOL_NAM
           ) |>
           addLegend(
             position = "bottomright",
-            colors = c(
-              "#B9DDF2",
-              "#8CBAE8",
-              "#9279C5",
-              "#593A91"),
-            labels = paste("Cluster", 1:4),
-            title = "Cluster Assignments",
-            opacity = 0.9
+            colors   = unname(cluster_colors),
+            labels   = paste("Cluster", 1:4),
+           title    = "Cluster Assignments",
+            opacity  = 0.9
           )
       })
       
-    
-      summary_stats_cluster <- function(data, variables) {
-        
-        vals <- data |>
-          st_drop_geometry() |>
-          select(all_of(variables))
-        
-        data.frame(
-          Variable = unname(variable_labels_clustering[variables]),
-          n = sapply(vals, function(x) sum(!is.na(x))),
-          median = sapply(vals, function(x) median(x, na.rm = TRUE)),
-          mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
-          sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
-        ) |>
-          mutate(
-            across(c(median, mean, sd), ~round(.x, 2))
-          )
       
-        
-      }
+     # Page 2 Outputs:
+      
       # Demographic summary statistics
       output$demographic_summary <- renderTable({
         summary_stats_cluster(clusters_data(), demographic_var_clustering)
