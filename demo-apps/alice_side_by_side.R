@@ -1461,7 +1461,7 @@ load <- function(new_data = FALSE) {
     # see rory style guide
   dme_theme <- bs_theme(
     version = 5,
-    preset = "bootstrap",
+    preset = "brite",
     bg = "#FFFFFF", # white
     fg = "#0a2c39", # blue
     primary = "#be1e2e", # red
