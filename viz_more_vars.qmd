@@ -1,0 +1,26 @@
+---
+title: "Visualizing More Variables"
+author: "Alice"
+format: html
+editor: visual
+---
+
+## Visualizing More Variables - Additional Visualizations and Elements to add to Existing Visualizations
+
+**Advanced (additional) Visualizations**
+
+1.  Scatter plot matrix
+
+    1.  series of 2-d scatterplots, showing bivariate relationships 
+
+2.  3-D plot with plotly
+
+3.  Color points by a gradient of another variable (select a variable to be color)
+
+**Elements / checkboxes that could be added to existing visualizations**
+
+1.  Color points by category (public/charter, grade level, etc)
+
+[Interactive web-based data visualization with R, plotly, and shiny](https://plotly-r.com/) - textbook to reference\
+
+[Professor Baumer Notes 11/18](https://docs.google.com/document/d/1-8VhZ60LsRnxm5K2hSr9GrO-69Q5LyEhCSRZhK0cEcw/edit?usp=sharing)
