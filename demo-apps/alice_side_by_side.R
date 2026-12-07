@@ -1474,7 +1474,11 @@ load <- function(new_data = FALSE) {
     # wanted the labels inside the p tags to still be montserrart
     bs_add_rules("p { font-family: $font-family-p; } label p { font-family: inherit; }") |>
     # text wrap in longer category names (like built enviro) don't go off the panel thingy
-    bs_add_rules(".dropdown-toggle { white-space: normal; }")
+    bs_add_rules(".dropdown-toggle { white-space: normal; }") |>
+    # navy title bar
+    bs_add_rules(".container-fluid > h2 { background-color: #0a2c39; color: #ffffff; padding: 18px 20px; margin: 0 -12px 16px; border-bottom: 6px solid #be1e2e; }") |>
+    # red active tab
+    bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }")
 
   
   
