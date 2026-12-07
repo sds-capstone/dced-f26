@@ -18,7 +18,7 @@ schools_data_all <- readRDS(here::here("data-files", "schools_data_all"))
 # Hi Ayla! The grade bands and sectors are here
 grade_bands_school_sectors <- read.csv(here::here("data-files", "grade_bands.csv"))
 
-bands_sectors <- grade_bands_data |>
+bands_sectors <- grade_bands_school_sectors |>
   rename(year = School.year,
          school_code = School.code,
          school_sector = School.sector,
