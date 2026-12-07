@@ -15,11 +15,17 @@ editor: visual
 
 2.  3-D plot with plotly
 
-3.  Color points by a gradient of another variable (select a variable to be color)
+3.  Correlation heatmap
 
 **Elements / checkboxes that could be added to existing visualizations**
 
 1.  Color points by category (public/charter, grade level, etc)
+
+2.  Size by a variable
+
+3.  Color points by a gradient of another variable (select a variable to be color)
+
+4.  Search by school
 
 [Interactive web-based data visualization with R, plotly, and shiny](https://plotly-r.com/) - textbook to reference\
 

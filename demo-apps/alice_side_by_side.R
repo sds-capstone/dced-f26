@@ -224,6 +224,15 @@ load <- function(new_data = FALSE) {
       st_crs(tracts)
     )
     
+  # 2.2.2.1.2 School Sectors: DCPS In-Boundary, DCPS Citywide, Public Charter ====  
+    
+    sectors_data <- read.csv(here::here("data-files", "sectors_data.csv"))
+    
+    school_sectors <- sectors_data |>
+      rename(school_code = School.Code,
+             school_sector = School.Sector)|>
+      distinct(school_code, school_sector)
+    
   # 2.2.2.2 School Attendance Zones (elementary) ===
     
     attend_zones <- st_read(here::here("data-files", "elementary_school_attendance_zones"))
