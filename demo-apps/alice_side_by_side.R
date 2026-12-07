@@ -1493,7 +1493,7 @@ load <- function(new_data = FALSE) {
     theme = dme_theme,
     # this fixes the HTML for the legend so the NA value part goes below the legend
     HTML(html_fix),
-    titlePanel("Visualizing Education and Upward Mobility in Washington D.C."),
+    titlePanel("Visualizing Educational and Upward Mobility Data in Washington D.C."),
     # list of tabs on top
     # 3.1.1 Landing Page ----
     tabsetPanel(
