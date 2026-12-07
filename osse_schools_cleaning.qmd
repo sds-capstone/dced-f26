@@ -15,6 +15,48 @@ schools_data_all <- readRDS(here::here("data-files", "schools_data_all"))
 ```
 
 ```{r}
+grade_bands_school_sectors <- read.csv(here::here("data-files", "grade_bands.csv"))
+
+bands_sectors <- grade_bands_data |>
+  rename(year = School.year,
+         school_code = School.code,
+         school_sector = School.sector,
+         grade_band = Grade.range
+         )|> 
+  filter(year == "SY26-27")|>
+  select(school_code, school_sector, grade_band)
+```
+
+```{r}
+sectors_data <- read.csv(here::here("data-files", "sectors_data.csv"))
+
+school_sectors <- sectors_data |>
+  rename(school_code = School.Code,
+         school_sector = School.Sector)|>
+  distinct(school_code, school_sector)
+```
+
+```{r}
+sector_long <- school_sectors |>
+  select(school_code, variable = school_sector)|>
+  mutate(school_code = as.character(school_code))
+
+schools_data_all <- bind_rows(schools_data_all, sector_long)
+
+saveRDS(schools_data_all, file = here::here("data-files", "schools_data_all"))
+```
+
+```{r}
+sector_long <- school_sectors |>
+  select(school_code, variable = school_sector)|>
+  mutate(school_code = as.character(school_code))
+
+schools_data_all <- bind_rows(schools_data_all, sector_long)
+
+saveRDS(schools_data_all, file = here::here("data-files", "schools_data_all"))
+```
+
+```{r}
 # in order to see four and five year grad rates and 6 and 12 month postsecondary enrollment, OSSE only had data for 43 schools... see count chunk
 
 # 43 (all) schools have the four-year graduation rate
