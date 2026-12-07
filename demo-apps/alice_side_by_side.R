@@ -1618,7 +1618,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 3px; border-color: #194d4d; background-color: white",
+                style = "border-width: 3px; border-color: #7a4b00; background-color: white",
                 tags$b("DC Board of Elections"),
                 tags$ul(
                   tags$li("2024 Voter Turnout (%)"),
@@ -1645,7 +1645,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: white",
+                style = "border-width: 2px; border-color: #c0504d; background-color: white",
                 tags$b("Classroom Metrics (D.C. School Level):"),
                 tags$ul(
                   tags$li("CLASS Framework - Pre-K Classroom Organization"),
@@ -1657,7 +1657,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: white",
+                style = "border-width: 2px; border-color: #401155; background-color: white",
                 tags$b("Grad and Postgrad Outcomes:"),
                 tags$ul(
                   tags$li("Four-Year Graduation Rate"),
@@ -1672,7 +1672,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               tags$b("Open Data D.C.:"),
               tags$p(""),
               wellPanel(
-                style = "border-width: 2px; border-color: black; background-color: white",
+                style = "border-width: 2px; border-color: #194d4d; background-color: white",
                 tags$b("Point and Polygon Data:"),
                 tags$p(""),
                 tags$ul(
@@ -1683,7 +1683,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             ),
             wellPanel(
-              style = "border-width: 2px; border-color: black; background-color: white",
+              style = "border-width: 2px; border-color: #0a3308; background-color: white",
               tags$b("School Profiles DC"),
               tags$ul(
                 tags$li("Percent In-Boundary Students")
@@ -1691,7 +1691,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             ),
                 tags$b("Block Level Data"),
                 wellPanel(
-                  style = "border-width: 2px; border-color: black; background-color: white",
+                  style = "border-width: 2px; border-color: #7a4b00; background-color: white",
                   tags$b("2020 Census Data:"),
                   tags$p(""),
                   tags$ul(
