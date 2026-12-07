@@ -1478,7 +1478,9 @@ load <- function(new_data = FALSE) {
     # navy title bar
     bs_add_rules(".container-fluid > h2 { background-color: #0a2c39; color: #ffffff; padding: 18px 20px; margin: 0 -12px 16px; border-bottom: 6px solid #be1e2e; }") |>
     # red active tab
-    bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }")
+    bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }") |>
+    # red headings
+    bs_add_rules("h3, h4 { color: #be1e2e; }")
 
   
   
