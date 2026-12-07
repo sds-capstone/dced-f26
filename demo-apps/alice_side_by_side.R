@@ -1511,11 +1511,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             tags$h3("Tract-Level Data:"),
             wellPanel(
-              style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+              style = "border-width: 2px; border-color: black; background-color: white",
               tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections"),
               tags$p(""),
               wellPanel(
-                style = "border-width: 3px; border-color: #194d4d; background-color: #d1dbdb",
+                style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("Open Data DC"),
                 tags$ul(
                   tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
@@ -1529,7 +1529,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 3px; border-color: #0a3308; background-color: #ced6ce",
+                style = "border-width: 3px; border-color: #0a3308; background-color: white",
                 tags$b("American Community Survey (ACS)"),
                 tags$ul(
                   tags$li("Percent Foreign-Born"),
@@ -1547,7 +1547,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 3px; border-color: #401155; background-color: #d9cfdd",
+                style = "border-width: 3px; border-color: #401155; background-color: white",
                 tags$b("Built Environment Indicators (ACS)"),
                 tags$p(""),
                 tags$i("Access to School"),
@@ -1618,7 +1618,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 3px; border-color: #194d4d; background-color: #d1dbdb",
+                style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("DC Board of Elections"),
                 tags$ul(
                   tags$li("2024 Voter Turnout (%)"),
@@ -1632,11 +1632,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             tags$h3("Point Data"),
             wellPanel(
-              style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+              style = "border-width: 2px; border-color: black; background-color: white",
               tags$b("Office of the State Superintendent of Education:"),
               tags$p(""),
               wellPanel(
-                style = "border-width: 3px; border-color: #1d497d; background-color: #d2dbe5",
+                style = "border-width: 3px; border-color: #1d497d; background-color: white",
                 tags$b("Attendance (D.C. School Level):"),
                 tags$ul(
                   tags$li("Chronic Absenteeism Rate"),
@@ -1645,7 +1645,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: #d2dbe5",
+                style = "border-width: 2px; border-color: #1d497d; background-color: white",
                 tags$b("Classroom Metrics (D.C. School Level):"),
                 tags$ul(
                   tags$li("CLASS Framework - Pre-K Classroom Organization"),
@@ -1657,7 +1657,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: #d2dbe5",
+                style = "border-width: 2px; border-color: #1d497d; background-color: white",
                 tags$b("Grad and Postgrad Outcomes:"),
                 tags$ul(
                   tags$li("Four-Year Graduation Rate"),
@@ -1668,11 +1668,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             ),
             wellPanel(
-              style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+              style = "border-width: 2px; border-color: black; background-color: white",
               tags$b("Open Data D.C.:"),
               tags$p(""),
               wellPanel(
-                style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+                style = "border-width: 2px; border-color: black; background-color: white",
                 tags$b("Point and Polygon Data:"),
                 tags$p(""),
                 tags$ul(
@@ -1683,7 +1683,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             ),
             wellPanel(
-              style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+              style = "border-width: 2px; border-color: black; background-color: white",
               tags$b("School Profiles DC"),
               tags$ul(
                 tags$li("Percent In-Boundary Students")
@@ -1691,7 +1691,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             ),
                 tags$b("Block Level Data"),
                 wellPanel(
-                  style = "border-width: 2px; border-color: #0a2c39; background-color: white",
+                  style = "border-width: 2px; border-color: black; background-color: white",
                   tags$b("2020 Census Data:"),
                   tags$p(""),
                   tags$ul(
@@ -1724,7 +1724,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 12,
                 wellPanel(
-                  style = "border-width: 2px; border-color: #0a2c39; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
+                  style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the left map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
                   selectInput("area_ind", "Select Area for Left Map", choices = area_choices, width = "40%")
                 )
@@ -1735,7 +1735,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 6,
                 wellPanel(
-                  style = "border-width: 3px; border-color: #0a2c39; background-color: white",
+                  style = "border-width: 3px; border-color: black; background-color: white",
                   tags$h4("School Level Data"),
                   radioButtons(
                     inputId = "var_left",
@@ -1769,7 +1769,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 6,
                 wellPanel(
-                  style = "border-width: 3px; border-color: #0a2c39; background-color: white",
+                  style = "border-width: 3px; border-color: black; background-color: white",
                   tags$h4("Tract-Level Data"),
                   navset_bar(
                     nav_menu(
@@ -1860,7 +1860,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 12,
                 wellPanel(
-                  style = "border-width: 2px; border-color: #0a2c39; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
+                  style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the right map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
                   selectInput("area_out", "Select Area for Right Map", choices = area_choices, width = "40%")
                 )
@@ -1871,7 +1871,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 6,
                 wellPanel(
-                  style = "border-width: 3px; border-color: #0a2c39; background-color: white",
+                  style = "border-width: 3px; border-color: black; background-color: white",
                   tags$h4("School Level Data"),
                   radioButtons(
                     inputId = "var_right",
@@ -1905,7 +1905,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               column(
                 width = 6,
                 wellPanel(
-                  style = "border-width: 3px; border-color: #0a2c39; background-color: white",
+                  style = "border-width: 3px; border-color: black; background-color: white",
                   tags$h4("Tract Level Data"),
                   navset_bar(
                     nav_menu(
