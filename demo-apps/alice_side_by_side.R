@@ -1457,7 +1457,7 @@ load <- function(new_data = FALSE) {
     # theming! see the theming doc i created for more themeing options we could do
     # https://docs.google.com/document/d/1OP1wcjPOscsBWhuMeGXRL6NeRck9Z2xCrjg9wSYaoVE/edit?usp=sharing
     # for now, theme- default bootstrap w DME colors and edscape fonts 
-    # montserrat for headings/everything else, open sans for paragraphs, jetbrains mono for code
+    # ibm plex sans for everything, jetbrains mono for code
     # see rory style guide
   dme_theme <- bs_theme(
     version = 5,
@@ -1466,10 +1466,10 @@ load <- function(new_data = FALSE) {
     fg = "#0a2c39", # blue
     primary = "#be1e2e", # red
     secondary = "#9e9e9e", # gray
-    base_font = font_google("Montserrat", wght = c(400, 500, 700)),
-    heading_font = font_google("Montserrat", wght = c(400, 500, 700)),
+    base_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
+    heading_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
     code_font = font_google("JetBrains Mono"),
-    "font-family-p" = font_google("Open Sans", wght = c(400, 700))
+    "font-family-p" = font_google("IBM Plex Sans", wght = c(400, 700))
   ) |>
     # wanted the labels inside the p tags to still be montserrart
     bs_add_rules("p { font-family: $font-family-p; } label p { font-family: inherit; }") |>
