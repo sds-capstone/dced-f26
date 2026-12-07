@@ -1457,7 +1457,7 @@ load <- function(new_data = FALSE) {
     # theming! see the theming doc i created for more themeing options we could do
     # https://docs.google.com/document/d/1OP1wcjPOscsBWhuMeGXRL6NeRck9Z2xCrjg9wSYaoVE/edit?usp=sharing
     # for now, theme- default bootstrap w DME colors and edscape fonts 
-    # montserrat for headings/everything else, open sans for paragraphs, jetbrains mono for code
+    # ibm plex sans for everything, jetbrains mono for code
     # see rory style guide
   dme_theme <- bs_theme(
     version = 5,
@@ -1466,15 +1466,21 @@ load <- function(new_data = FALSE) {
     fg = "#0a2c39", # blue
     primary = "#be1e2e", # red
     secondary = "#9e9e9e", # gray
-    base_font = font_google("Montserrat", wght = c(400, 500, 700)),
-    heading_font = font_google("Montserrat", wght = c(400, 500, 700)),
+    base_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
+    heading_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
     code_font = font_google("JetBrains Mono"),
-    "font-family-p" = font_google("Open Sans", wght = c(400, 700))
+    "font-family-p" = font_google("IBM Plex Sans", wght = c(400, 700))
   ) |>
     # wanted the labels inside the p tags to still be montserrart
     bs_add_rules("p { font-family: $font-family-p; } label p { font-family: inherit; }") |>
     # text wrap in longer category names (like built enviro) don't go off the panel thingy
-    bs_add_rules(".dropdown-toggle { white-space: normal; }")
+    bs_add_rules(".dropdown-toggle { white-space: normal; }") |>
+    # navy title bar
+    bs_add_rules(".container-fluid > h2 { background-color: #0a2c39; color: #ffffff; padding: 18px 20px; margin: 0 -12px 16px; border-bottom: 6px solid #be1e2e; }") |>
+    # red active tab
+    bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }") |>
+    # red headings
+    bs_add_rules("h3, h4 { color: #be1e2e; }")
 
   
   
@@ -1487,7 +1493,7 @@ load <- function(new_data = FALSE) {
     theme = dme_theme,
     # this fixes the HTML for the legend so the NA value part goes below the legend
     HTML(html_fix),
-    titlePanel("Washington, D.C. Census Tract Demographics"),
+    titlePanel("Visualizing Educational and Upward Mobility Data in Washington D.C."),
     # list of tabs on top
     # 3.1.1 Landing Page ----
     tabsetPanel(
@@ -1612,7 +1618,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 3px; border-color: #194d4d; background-color: white",
+                style = "border-width: 3px; border-color: #7a4b00; background-color: white",
                 tags$b("DC Board of Elections"),
                 tags$ul(
                   tags$li("2024 Voter Turnout (%)"),
@@ -1639,7 +1645,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: white",
+                style = "border-width: 2px; border-color: #c0504d; background-color: white",
                 tags$b("Classroom Metrics (D.C. School Level):"),
                 tags$ul(
                   tags$li("CLASS Framework - Pre-K Classroom Organization"),
@@ -1651,7 +1657,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               ),
               wellPanel(
-                style = "border-width: 2px; border-color: #1d497d; background-color: white",
+                style = "border-width: 2px; border-color: #401155; background-color: white",
                 tags$b("Grad and Postgrad Outcomes:"),
                 tags$ul(
                   tags$li("Four-Year Graduation Rate"),
@@ -1666,7 +1672,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               tags$b("Open Data D.C.:"),
               tags$p(""),
               wellPanel(
-                style = "border-width: 2px; border-color: black; background-color: white",
+                style = "border-width: 2px; border-color: #194d4d; background-color: white",
                 tags$b("Point and Polygon Data:"),
                 tags$p(""),
                 tags$ul(
@@ -1677,7 +1683,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             ),
             wellPanel(
-              style = "border-width: 2px; border-color: black; background-color: white",
+              style = "border-width: 2px; border-color: #0a3308; background-color: white",
               tags$b("School Profiles DC"),
               tags$ul(
                 tags$li("Percent In-Boundary Students")
@@ -1685,7 +1691,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             ),
                 tags$b("Block Level Data"),
                 wellPanel(
-                  style = "border-width: 2px; border-color: black; background-color: white",
+                  style = "border-width: 2px; border-color: #7a4b00; background-color: white",
                   tags$b("2020 Census Data:"),
                   tags$p(""),
                   tags$ul(
