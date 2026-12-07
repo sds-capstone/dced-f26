@@ -15,6 +15,7 @@ schools_data_all <- readRDS(here::here("data-files", "schools_data_all"))
 ```
 
 ```{r}
+# Hi Ayla! The grade bands and sectors are here
 grade_bands_school_sectors <- read.csv(here::here("data-files", "grade_bands.csv"))
 
 bands_sectors <- grade_bands_data |>
@@ -25,7 +26,28 @@ bands_sectors <- grade_bands_data |>
          )|> 
   filter(year == "SY26-27")|>
   select(school_code, school_sector, grade_band)
+
+# bands_sectors df has them cleaned with school code
 ```
+
+```{r}
+# this is what i would run, but i don't know and don't want to mess up clustering
+
+sector_long <- bands_sectors |>
+  select(school_code, variable = school_sector)|>
+  mutate(school_code = as.character(school_code))
+
+band_long <- bands_sectors |>
+  select(school_code, variable = grade_band)|>
+  mutate(school_code = as.character(school_code))
+
+schools_data_all <- bind_rows(schools_data_all, sector_long)
+schools_data_all <- bind_rows(schools_data_all, band_long)
+
+saveRDS(schools_data_all, file = here::here("data-files", "schools_data_all"))
+```
+
+irrelevant
 
 ```{r}
 sectors_data <- read.csv(here::here("data-files", "sectors_data.csv"))
