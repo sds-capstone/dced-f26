@@ -30,3 +30,39 @@ editor: visual
 [Interactive web-based data visualization with R, plotly, and shiny](https://plotly-r.com/) - textbook to reference\
 
 [Professor Baumer Notes 11/18](https://docs.google.com/document/d/1-8VhZ60LsRnxm5K2hSr9GrO-69Q5LyEhCSRZhK0cEcw/edit?usp=sharing)
+
+**How could this be displayed?**
+
+make color a gradient
+
+-   these are checkboxes make category a shape (pub/char), (grade level)
+
+    -   can you do both at once? could make other one fade away
+
+    -   or could add circle around or smth
+
+make scatterplot matrixes below… or acc keep on same
+
+1.  select number of vars to vizualize
+
+2.  hover over one track and highlights all the other tracts 
+
+    could keep the color by whatever thing on both 
+
+first one- vizualizing 1 var 
+
+and then next one - vi
+
+or maybe if it is selected to 
+
+maybe don’t do color actually. could add later. for now, just can select shape
+
+or maybe one after another
+
+simple plot (color and shape)
+
+scatterplot matrix (you could include shape)
+
+3d plot (include shape)
+
+ask it if theres a better way to do this?
