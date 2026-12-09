@@ -120,7 +120,25 @@ load <- function(new_data = FALSE) {
       
     # Setting API key for census data. Pulls data from census package
     census_api_key("6fdd3d02e0762b982b0c2188bfd0d01b406d7c60")
-  
+    
+    
+    summary_stats_cluster <- function(data, variables) {
+      
+      vals <- data |>
+        st_drop_geometry() |>
+        select(all_of(variables))
+      
+      data.frame(
+        Variable = unname(variable_labels_clustering[variables]),
+        n = sapply(vals, function(x) sum(!is.na(x))),
+        median = sapply(vals, function(x) median(x, na.rm = TRUE)),
+        mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
+        sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
+      ) |>
+        mutate(
+          across(c(median, mean, sd), ~round(.x, 2))
+        )
+    }
     
     
   # 2.2.1 Tract Data ====
@@ -1064,6 +1082,7 @@ load <- function(new_data = FALSE) {
     cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3")
     
     
+    
     demographic_var_clustering = c('American Indian/Alaskan Native Enrolled',
                                    'Asian Enrolled',
                                    'Black/African-American Enrolled',
@@ -1091,7 +1110,6 @@ load <- function(new_data = FALSE) {
       'CLASS - Pre-K Instructional Support'
     )
     
-    pts <- st_as_sf(schools_clustering_cleaned_ind)
     
     cluster_colors <- c(
       "0" = "#FOFFFF",
@@ -2111,7 +2129,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       # Adding Clustering Tab ----
       
       tabPanel(
-        "Mockup Clustering",
+        "Demographic Clustering",
         fluidRow(
           column(
             width = 6,
@@ -2127,7 +2145,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           tabPanel("page_1",
                    h4("Guided School Clustering Walkthrough"),
-                   "Step 1: Visualizing School Clustering",
+                   h5("Step 1: Visualizing School Clustering"),
+                   "Hierarchical clustering identified 4 demographic clusters in D.C. school-level data. Each of these clusters can be visualized on the map below. Using the `Cluster to Visualize tab`, you can click on specific clusters to examine them more closely.",
+                   br(),
+                   uiOutput("cluster_details"),
                    leafletOutput("clusters_map", height = "450px"),
                    br(),
                    actionButton("page_1_next", "Next")
@@ -2137,11 +2158,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           tabPanel("page_2",
                    h4("Guided School Clustering Walkthrough"),
-                   "Section 2: Summary Statistics by Cluster",
+                   h5("Section 2: Summary Statistics by Cluster"),
+                   "Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
                    br(),
-                   "We have identified 4 hierarchical demographic clusters within the Washington D.C. schools. Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
-                   
-                   
+                   uiOutput("cluster_details2"),
+             
                    fluidRow(
                      column(
                        width = 6,
@@ -2153,9 +2174,17 @@ platform for public reporting, equitable resource allocation, and data-driven de
                        h5("School-Level Characteristics"),
                        tableOutput("school_summary")
                      ),
+                     h5("Section 2.1: Cluster Makeup"),
+                     tags$ul(
+                     tags$li(tags$b(" Cluster 1:"), "Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
+                     tags$li(tags$b(" Cluster 2:"), "Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters."),
+                     tags$li(tags$b(" Cluster 3:"), "Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2."),
+                     tags$li(tags$b(" Cluster 4:"), "Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")),
                      br(),
                      actionButton("page_2_prev", "Prev")
                    ),
+                  
+                   
       
     )
     )
@@ -3242,7 +3271,30 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       
       # Page 1 Outputs
-      
+    
+      output$cluster_details <- renderUI({
+        extra_info <- switch(
+          input$cluster_var,
+          "Cluster 1" = tagList(
+            p("Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters.")),
+          "Cluster 2" = tagList(
+            p("Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters.")),
+          "Cluster 3" = tagList(
+            p("Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2.")
+           ),
+          "Cluster 4" = tagList(
+            p("Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")
+          ),
+          "All Clusters" = tagList(
+            p("All D.C. Schools.")
+          ))
+        tagList(
+          br(),
+          tags$b(paste("You selected", input$cluster_var,":")),
+          extra_info
+        )
+        
+      })
       output$clusters_map <- renderLeaflet({
         d <- clusters_data()
       
@@ -3267,6 +3319,30 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       
      # Page 2 Outputs:
+      
+      output$cluster_details2 <- renderUI({
+        extra_info <- switch(
+          input$cluster_var,
+          "Cluster 1" = tagList(
+            p("Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters.")),
+          "Cluster 2" = tagList(
+            p("Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters.")),
+          "Cluster 3" = tagList(
+            p("Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2.")
+          ),
+          "Cluster 4" = tagList(
+            p("Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")
+          ),
+          "All Clusters" = tagList(
+            p("All D.C. Schools.")
+          ))
+        tagList(
+          br(),
+          tags$b(paste("You selected", input$cluster_var,":")),
+          extra_info
+        )
+        
+      })
       
       # Demographic summary statistics
       output$demographic_summary <- renderTable({
