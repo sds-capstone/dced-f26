@@ -33,6 +33,23 @@ editor: visual
 
 **How could this be displayed?**
 
+1.  One scatterplot (already what we have)
+    1.  Add: option to change shape by categorical variable
+        1.  Sectors: Public charter, DCPS citywide, DCPS in boundary
+        2.  Grade band
+2.  Scatterplot matrix
+    1.  select number of variables to vizualize (will show you as you select)
+        1.  3 vars, 4 matrices
+        2.  4 vars, 8 matrices
+        3.  5 vars, 16 matrices — eh that's too much, prob just allow 3 or 4 vars
+        4.  include shapes
+3.  3-d plotly
+    1.  not sure if this is even that helpful but i just wanna learn how to do it because it seems so cool lol
+    2.  select x, y, z axes
+    3.  include shapes!
+
+brainstorming notes...
+
 make color a gradient
 
 -   these are checkboxes make category a shape (pub/char), (grade level)
