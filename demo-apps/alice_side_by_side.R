@@ -1357,6 +1357,11 @@ load <- function(new_data = FALSE) {
     transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
     distinct(SCHOOL_ID, .keep_all = TRUE)
 
+  band_lookup <- read.csv(here::here("data-files", "grade_bands.csv")) |>
+    filter(School.year == "SY26-27") |>
+    transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+
   # school points
   school_points <- school_all |>
     select(short_name, neighborhood, tract, ward) |>
