@@ -233,6 +233,20 @@ load <- function(new_data = FALSE) {
              school_sector = School.Sector)|>
       distinct(school_code, school_sector)
     
+    
+  # 2.2.2.1.3 Grade Bands: PK3-5, 6-8, 9-12, Adult/Alternative ===
+    # Also, (PK3-5; 6-8) (PK3-5, 6-8, 9-12), (6-8, 9-12)
+    
+    grade_bands_data <- read.csv(here::here("data-files", "grade_bands.csv"))
+    
+    grade_bands <- grade_bands_school_sectors |>
+      rename(year = School.year,
+             school_code = School.code,
+             grade_band = Grade.range)|> 
+      filter(year == "SY26-27")|>
+      select(school_code, grade_band)
+    
+    
   # 2.2.2.2 School Attendance Zones (elementary) ===
     
     attend_zones <- st_read(here::here("data-files", "elementary_school_attendance_zones"))
@@ -2094,6 +2108,17 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 4,
             selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
           )),
+        # shape boxes
+        fluidRow(
+          column(
+            width = 4,
+            checkboxInput("sc_shape_sector", "Shapes by School Sector", value = FALSE)
+          ),
+          column(
+            width = 4,
+            checkboxInput("sc_shape_band", "Shapes by Grade Band", value = FALSE)
+          )
+        ),
         # school scatter + map
         fluidRow(
           column(
