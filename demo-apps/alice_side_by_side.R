@@ -1531,7 +1531,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
           
                 )
