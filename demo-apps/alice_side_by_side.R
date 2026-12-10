@@ -3274,7 +3274,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
     }) |>
-      bindEvent(input$sc_school_x, input$sc_school_y, input$clear_school_selection, ignoreInit = TRUE)
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
     
     # resetting graph when selection is cleared
     observe({
