@@ -1362,6 +1362,13 @@ load <- function(new_data = FALSE) {
     transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
     distinct(SCHOOL_ID, .keep_all = TRUE)
 
+  school_groups <- school_all |>
+    st_drop_geometry() |>
+    distinct(short_name, SCHOOL_ID) |>
+    distinct(short_name, .keep_all = TRUE) |>
+    left_join(sector_lookup, by = "SCHOOL_ID") |>
+    left_join(band_lookup, by = "SCHOOL_ID")
+
   # school points
   school_points <- school_all |>
     select(short_name, neighborhood, tract, ward) |>
