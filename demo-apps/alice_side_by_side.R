@@ -2913,6 +2913,14 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # initializing restyle_school_colors as a reactive value so it can be accessed and updated within reactive contexts
     restyle_school_colors <- reactiveVal(NULL)
 
+    # only one box at a time
+    observeEvent(input$sc_shape_sector, {
+      if (input$sc_shape_sector) updateCheckboxInput(session, "sc_shape_band", value = FALSE)
+    })
+    observeEvent(input$sc_shape_band, {
+      if (input$sc_shape_band) updateCheckboxInput(session, "sc_shape_sector", value = FALSE)
+    })
+
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
       d <- school_scatter |>
