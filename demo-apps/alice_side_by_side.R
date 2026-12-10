@@ -2953,6 +2953,21 @@ platform for public reporting, equitable resource allocation, and data-driven de
       d <- d |>
         mutate(plotly_row = 1:nrow(d)) |>
         mutate(plotly_id = paste(as.character(plotly_row), short_name))
+
+      # which shapes
+      shape_by <- if (input$sc_shape_sector) "school_sector" else if (input$sc_shape_band) "grade_band" else NULL
+      shape_list <- c("circle", "square", "diamond", "triangle-up", "triangle-down", "cross", "x", "star", "pentagon")
+      if (is.null(shape_by)) {
+        groups <- character(0)
+        d$group <- NA
+        d$shape <- "circle"
+      } else {
+        groups <- sort(unique(na.omit(school_groups[[shape_by]])))
+        d$group <- d[[shape_by]]
+        d$shape <- shape_list[match(d$group, groups)]
+        # no match = open circle
+        d$shape[is.na(d$shape)] <- "circle-open"
+      }
       
       plotly_school_data(d)
       
