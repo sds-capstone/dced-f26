@@ -1263,7 +1263,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = variable %in% c("Overall Chronic Absenteeism Rate", "Pre-K Chronic Absenteeism Rate")) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry)
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry)
   
   school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
     transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
@@ -1289,7 +1289,7 @@ load <- function(new_data = FALSE) {
     mutate(short_name = coalesce(short_name, paste("School", SCHOOL_ID))) |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) 
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) 
     
     
   
@@ -1321,7 +1321,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
   # in boundary
@@ -1339,7 +1339,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
   # scatter + map tabs
