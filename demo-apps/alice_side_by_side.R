@@ -2979,11 +2979,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
           short_name,
+          ifelse(is.na(group), "", paste0("<br>", group)),
           "<br>", input$sc_school_x, ": ", round(x, 2),
           "<br>", input$sc_school_y, ": ", round(y, 2)
         ),
         hoverinfo = "text",
-        marker = list(color = "#8856a7", size = 9, opacity = 0.8)
+        marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
       ) |>
         plotly::layout(
           xaxis = list(title = input$sc_school_x),
