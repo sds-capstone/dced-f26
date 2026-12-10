@@ -2974,7 +2974,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       # updating restyle colors according to the data
       restyle_school_colors(rep("#8856a7", nrow(d)))
 
-      plotly::plot_ly(
+      p <- plotly::plot_ly(
         d, x = ~x, y = ~y, type = "scatter", mode = "markers",
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
@@ -2983,9 +2983,21 @@ platform for public reporting, equitable resource allocation, and data-driven de
           "<br>", input$sc_school_x, ": ", round(x, 2),
           "<br>", input$sc_school_y, ": ", round(y, 2)
         ),
-        hoverinfo = "text",
+        hoverinfo = "text", showlegend = FALSE,
         marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
-      ) |>
+      )
+
+      # legend, one empty trace per shape
+      for (g in groups[groups %in% d$group]) {
+        p <- p |>
+          plotly::add_trace(
+            x = list(NA), y = list(NA), type = "scatter", mode = "markers", inherit = FALSE,
+            name = g, hoverinfo = "none", showlegend = TRUE,
+            marker = list(color = "#8856a7", symbol = shape_list[match(g, groups)], size = 9)
+          )
+      }
+
+      p |>
         plotly::layout(
           xaxis = list(title = input$sc_school_x),
           yaxis = list(title = input$sc_school_y)
