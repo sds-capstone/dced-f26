@@ -3044,8 +3044,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         plotly::plotlyProxy("sc_school_plot") |>
           plotly::plotlyProxyInvoke(
-            method = "update",
-            list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+            method = "restyle",
+            list("marker.color" = list(restyle_school_colors())), list(0)
           )
         
         sel_school_old(sel_school)
@@ -3099,8 +3099,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             
             plotly::plotlyProxy("sc_school_plot") |>
               plotly::plotlyProxyInvoke(
-                method = "update",
-                list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+                method = "restyle",
+                list("marker.color" = list(restyle_school_colors())), list(0)
               )
             
             sel_school_old(sel_school)
@@ -3140,8 +3140,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           plotly::plotlyProxy("sc_school_plot") |>
             plotly::plotlyProxyInvoke(
-              method = "update",
-              list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+              method = "restyle",
+              list("marker.color" = list(restyle_school_colors())), list(0)
             )
           
           sel_school_old(sel_school)
@@ -3166,8 +3166,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
 
       leafletProxy("sc_school_map") |>
@@ -3253,8 +3253,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
