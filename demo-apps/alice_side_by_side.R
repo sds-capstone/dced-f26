@@ -2946,7 +2946,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           x = .data[[input$sc_school_x]],
           y = .data[[input$sc_school_y]]
         ) |>
-        drop_na()
+        drop_na() |>
+        left_join(school_groups, by = "short_name")
       req(nrow(d) > 0)
       
       d <- d |>
