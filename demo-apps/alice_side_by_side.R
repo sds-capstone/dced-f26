@@ -1363,7 +1363,6 @@ load <- function(new_data = FALSE) {
   tract_scatter_vars <- c(
     "Bachelor's or Higher Percentage",
     "Child Development Centers Per Capita",
-    "Crimes Per Capita in 2025",
     "Employment Rate Age 20-24",
     "Employment Rate Age 25-29",
     "High School Graduation Percentage",
@@ -1795,7 +1794,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -1931,7 +1930,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
