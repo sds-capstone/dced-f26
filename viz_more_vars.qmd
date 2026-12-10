@@ -30,3 +30,199 @@ editor: visual
 [Interactive web-based data visualization with R, plotly, and shiny](https://plotly-r.com/) - textbook to reference\
 
 [Professor Baumer Notes 11/18](https://docs.google.com/document/d/1-8VhZ60LsRnxm5K2hSr9GrO-69Q5LyEhCSRZhK0cEcw/edit?usp=sharing)
+
+**How could this be displayed?**
+
+1.  One scatterplot (already what we have)
+    1.  Add: option to change shape by categorical variable
+        1.  Sectors: Public charter, DCPS citywide, DCPS in boundary
+        2.  Grade band
+2.  Scatterplot matrix
+    1.  select number of variables to vizualize (will show you as you select)
+        1.  3 vars, 4 matrices
+        2.  4 vars, 8 matrices
+        3.  5 vars, 16 matrices — eh that's too much, prob just allow 3 or 4 vars
+        4.  include shapes
+3.  3-d plotly
+    1.  not sure if this is even that helpful but i just wanna learn how to do it because it seems so cool lol
+    2.  select x, y, z axes
+    3.  include shapes!
+
+### **Shapes Checkboxes**
+
+1.  ui: add checkboxes default off
+
+```{r}
+fluidRow(
+          column(
+            width = 4,
+            checkboxInput("sc_shape_sector", "Shapes by School Sector", value = FALSE)
+          ),
+          column(
+            width = 4,
+            checkboxInput("sc_shape_band", "Shapes by Grade Band", value = FALSE)
+          )
+        ),
+```
+
+2.  only one checkbox can be checked at a time
+    2.  Use **`observeEvent` –\> `updateCheckboxInput`**
+        2.  (`session`)
+
+```{r}
+    observeEvent(input$sc_shape_sector, {
+      if (input$sc_shape_sector) updateCheckboxInput(session, "sc_shape_band", value = FALSE)
+    })
+    observeEvent(input$sc_shape_band, {
+      if (input$sc_shape_band) updateCheckboxInput(session, "sc_shape_sector", value = FALSE)
+    })
+```
+
+3.  make new table with one row per school, per grade band, per student group, per year
+
+```{r}
+  sector_lookup <- read.csv(here::here("data-files", "sectors_data.csv")) |>
+    filter(School.Year == "SY25-26") |>
+    transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+```
+
+4\. df for grade band look up
+
+```{r}
+    band_lookup <- read.csv(here::here("data-files", "grade_bands.csv")) |>
+    filter(School.year == "SY26-27") |>
+    transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+```
+
+5\. one table with name, sector and band
+
+```{r}
+  school_groups <- school_all |>
+    st_drop_geometry() |>
+    distinct(short_name, SCHOOL_ID) |>
+    distinct(short_name, .keep_all = TRUE) |>
+    left_join(sector_lookup, by = "SCHOOL_ID") |>
+    left_join(band_lookup, by = "SCHOOL_ID")
+```
+
+```{r}
+  method = "update",
+  list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+```
+
+6.  each point sector and band
+
+```{r}
+        drop_na() |>
+        left_join(school_groups, by = "short_name")
+```
+
+7.  assigning shapes to points
+
+    shape_by column name to use
+
+    shape_list 9 plotly names for grade bands
+
+    match(d\$group, groups)
+
+    circle-open for schools with no data
+
+```{r}
+      shape_by <- if (input$sc_shape_sector) "school_sector" else if (input$sc_shape_band) "grade_band" else NULL
+      shape_list <- c("circle", "square", "diamond", "triangle-up", "triangle-down", "cross", "x", "star", "pentagon")
+      if (is.null(shape_by)) {
+        groups <- character(0)
+        d$group <- NA
+        d$shape <- "circle"
+      } else {
+        groups <- sort(unique(na.omit(school_groups[[shape_by]])))
+        d$group <- d[[shape_by]]
+        d$shape <- shape_list[match(d$group, groups)]
+        # no match = open circle
+        d$shape[is.na(d$shape)] <- "circle-open"
+      }
+```
+
+8.  add shapes to plotly
+
+    symbol = d\$shape - each point own shape so click still works
+
+```{r}
+    short_name,
+    ifelse(is.na(group), "", paste0("<br>", group)),
+```
+
+```{r}
+    marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
+```
+
+9.  legend - a little unsure about this part....
+
+    inherit = FALSE - so doesnt copy x y key and text from main plot
+
+```{r}
+      p <- plotly::plot_ly(
+        ...
+        hoverinfo = "text", showlegend = FALSE,
+        marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
+      )
+
+      # legend
+      for (g in groups[groups %in% d$group]) {
+        p <- p |>
+          plotly::add_trace(
+            x = list(NA), y = list(NA), type = "scatter", mode = "markers", inherit = FALSE,
+            name = g, hoverinfo = "none", showlegend = TRUE,
+            marker = list(color = "#8856a7", symbol = shape_list[match(g, groups)], size = 9)
+          )
+      }
+
+      p |>
+        plotly::layout(
+```
+
+10. reset the map when a box changes
+
+```{r}
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
+```
+
+------------------------------------------------------------------------
+
+brainstorming notes...
+
+make color a gradient
+
+-   these are checkboxes make category a shape (pub/char), (grade level)
+
+    -   can you do both at once? could make other one fade away
+
+    -   or could add circle around or smth
+
+make scatterplot matrixes below… or acc keep on same
+
+1.  select number of vars to vizualize
+
+2.  hover over one track and highlights all the other tracts 
+
+    could keep the color by whatever thing on both 
+
+first one- vizualizing 1 var 
+
+and then next one - vi
+
+or maybe if it is selected to 
+
+maybe don’t do color actually. could add later. for now, just can select shape
+
+or maybe one after another
+
+simple plot (color and shape)
+
+scatterplot matrix (you could include shape)
+
+3d plot (include shape)
+
+ask it if theres a better way to do this?

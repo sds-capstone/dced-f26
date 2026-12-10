@@ -255,6 +255,20 @@ load <- function(new_data = FALSE) {
              school_sector = School.Sector)|>
       distinct(school_code, school_sector)
     
+    
+  # 2.2.2.1.3 Grade Bands: PK3-5, 6-8, 9-12, Adult/Alternative ===
+    # Also, (PK3-5; 6-8) (PK3-5, 6-8, 9-12), (6-8, 9-12)
+    
+    grade_bands_data <- read.csv(here::here("data-files", "grade_bands.csv"))
+    
+    grade_bands <- grade_bands_school_sectors |>
+      rename(year = School.year,
+             school_code = School.code,
+             grade_band = Grade.range)|> 
+      filter(year == "SY26-27")|>
+      select(school_code, grade_band)
+    
+    
   # 2.2.2.2 School Attendance Zones (elementary) ===
     
     attend_zones <- st_read(here::here("data-files", "elementary_school_attendance_zones"))
@@ -1271,7 +1285,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = variable %in% c("Overall Chronic Absenteeism Rate", "Pre-K Chronic Absenteeism Rate")) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry)
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry)
   
   school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
     transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
@@ -1297,7 +1311,7 @@ load <- function(new_data = FALSE) {
     mutate(short_name = coalesce(short_name, paste("School", SCHOOL_ID))) |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) 
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) 
     
     
   
@@ -1329,7 +1343,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
   # in boundary
@@ -1347,7 +1361,7 @@ load <- function(new_data = FALSE) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
 
   # scatter + map tabs
@@ -1358,6 +1372,24 @@ load <- function(new_data = FALSE) {
     st_drop_geometry() |>
     select(short_name, variable, estimate) |>
     pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
+
+  # sector + grade band for scatter shapes
+  sector_lookup <- read.csv(here::here("data-files", "sectors_data.csv")) |>
+    filter(School.Year == "SY25-26") |>
+    transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+
+  band_lookup <- read.csv(here::here("data-files", "grade_bands.csv")) |>
+    filter(School.year == "SY26-27") |>
+    transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+
+  school_groups <- school_all |>
+    st_drop_geometry() |>
+    distinct(short_name, SCHOOL_ID) |>
+    distinct(short_name, .keep_all = TRUE) |>
+    left_join(sector_lookup, by = "SCHOOL_ID") |>
+    left_join(band_lookup, by = "SCHOOL_ID")
 
   # school points
   school_points <- school_all |>
@@ -1385,7 +1417,6 @@ load <- function(new_data = FALSE) {
   tract_scatter_vars <- c(
     "Bachelor's or Higher Percentage",
     "Child Development Centers Per Capita",
-    "Crimes Per Capita in 2025",
     "Employment Rate Age 20-24",
     "Employment Rate Age 25-29",
     "High School Graduation Percentage",
@@ -1554,7 +1585,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
           
                 )
@@ -1817,7 +1847,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -1953,7 +1983,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -2118,6 +2148,17 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 4,
             selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
           )),
+        # shape boxes
+        fluidRow(
+          column(
+            width = 4,
+            checkboxInput("sc_shape_sector", "Shapes by School Sector", value = FALSE)
+          ),
+          column(
+            width = 4,
+            checkboxInput("sc_shape_band", "Shapes by Grade Band", value = FALSE)
+          )
+        ),
         # school scatter + map
         fluidRow(
           column(
@@ -3000,6 +3041,14 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # initializing restyle_school_colors as a reactive value so it can be accessed and updated within reactive contexts
     restyle_school_colors <- reactiveVal(NULL)
 
+    # only one box at a time
+    observeEvent(input$sc_shape_sector, {
+      if (input$sc_shape_sector) updateCheckboxInput(session, "sc_shape_band", value = FALSE)
+    })
+    observeEvent(input$sc_shape_band, {
+      if (input$sc_shape_band) updateCheckboxInput(session, "sc_shape_sector", value = FALSE)
+    })
+
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
       d <- school_scatter |>
@@ -3007,29 +3056,58 @@ platform for public reporting, equitable resource allocation, and data-driven de
           x = .data[[input$sc_school_x]],
           y = .data[[input$sc_school_y]]
         ) |>
-        drop_na()
+        drop_na() |>
+        left_join(school_groups, by = "short_name")
       req(nrow(d) > 0)
       
       d <- d |>
         mutate(plotly_row = 1:nrow(d)) |>
         mutate(plotly_id = paste(as.character(plotly_row), short_name))
+
+      # which shapes
+      shape_by <- if (input$sc_shape_sector) "school_sector" else if (input$sc_shape_band) "grade_band" else NULL
+      shape_list <- c("circle", "square", "diamond", "triangle-up", "triangle-down", "cross", "x", "star", "pentagon")
+      if (is.null(shape_by)) {
+        groups <- character(0)
+        d$group <- NA
+        d$shape <- "circle"
+      } else {
+        groups <- sort(unique(na.omit(school_groups[[shape_by]])))
+        d$group <- d[[shape_by]]
+        d$shape <- shape_list[match(d$group, groups)]
+        # no match = open circle
+        d$shape[is.na(d$shape)] <- "circle-open"
+      }
       
       plotly_school_data(d)
       
       # updating restyle colors according to the data
       restyle_school_colors(rep("#8856a7", nrow(d)))
 
-      plotly::plot_ly(
+      p <- plotly::plot_ly(
         d, x = ~x, y = ~y, type = "scatter", mode = "markers",
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
           short_name,
+          ifelse(is.na(group), "", paste0("<br>", group)),
           "<br>", input$sc_school_x, ": ", round(x, 2),
           "<br>", input$sc_school_y, ": ", round(y, 2)
         ),
-        hoverinfo = "text",
-        marker = list(color = "#8856a7", size = 9, opacity = 0.8)
-      ) |>
+        hoverinfo = "text", showlegend = FALSE,
+        marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
+      )
+
+      # legend, one empty trace per shape
+      for (g in groups[groups %in% d$group]) {
+        p <- p |>
+          plotly::add_trace(
+            x = list(NA), y = list(NA), type = "scatter", mode = "markers", inherit = FALSE,
+            name = g, hoverinfo = "none", showlegend = TRUE,
+            marker = list(color = "#8856a7", symbol = shape_list[match(g, groups)], size = 9)
+          )
+      }
+
+      p |>
         plotly::layout(
           xaxis = list(title = input$sc_school_x),
           yaxis = list(title = input$sc_school_y)
@@ -3105,8 +3183,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         plotly::plotlyProxy("sc_school_plot") |>
           plotly::plotlyProxyInvoke(
-            method = "update",
-            list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+            method = "restyle",
+            list("marker.color" = list(restyle_school_colors())), list(0)
           )
         
         sel_school_old(sel_school)
@@ -3160,8 +3238,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             
             plotly::plotlyProxy("sc_school_plot") |>
               plotly::plotlyProxyInvoke(
-                method = "update",
-                list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+                method = "restyle",
+                list("marker.color" = list(restyle_school_colors())), list(0)
               )
             
             sel_school_old(sel_school)
@@ -3201,8 +3279,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           plotly::plotlyProxy("sc_school_plot") |>
             plotly::plotlyProxyInvoke(
-              method = "update",
-              list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+              method = "restyle",
+              list("marker.color" = list(restyle_school_colors())), list(0)
             )
           
           sel_school_old(sel_school)
@@ -3227,8 +3305,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
 
       leafletProxy("sc_school_map") |>
@@ -3306,7 +3384,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
     }) |>
-      bindEvent(input$sc_school_x, input$sc_school_y, input$clear_school_selection, ignoreInit = TRUE)
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
     
     # resetting graph when selection is cleared
     observe({
@@ -3314,8 +3392,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
