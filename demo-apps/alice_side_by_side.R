@@ -1351,6 +1351,12 @@ load <- function(new_data = FALSE) {
     select(short_name, variable, estimate) |>
     pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
 
+  # sector + grade band for scatter shapes
+  sector_lookup <- read.csv(here::here("data-files", "sectors_data.csv")) |>
+    filter(School.Year == "SY25-26") |>
+    transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+
   # school points
   school_points <- school_all |>
     select(short_name, neighborhood, tract, ward) |>
