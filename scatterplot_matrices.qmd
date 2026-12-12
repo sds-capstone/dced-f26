@@ -1,0 +1,202 @@
+---
+title: "Scatterplot Matrices"
+author: "Alice"
+format: html
+editor: visual
+---
+
+## Scatterplot Matrices for our Shiny App
+
+### Why this is useful *(use in caption on shiny app)*
+
+> Scatterplot matrices show the pairwise relationships across multiple numeric relationships at once. It's a grid with every two-variable scatterplot so people can look at patterns between relationships that they see. It matters for our project because it can allow the district to look for outliers, multi-collinearilty, skews, clusters, and the general patterns and correlations they see between multiple variables at once.
+
+### 13.1.2.1 BASIC Matrices in Plotly
+
+In `ggplot()`, use the `GGally` library ([Schloerke et al. 2024](https://019b2dbc-0ac6-3185-aa9f-0bea50e3da6d.share.connect.posit.cloud/three-or-more-continuous-variables-scatterplot-matrix.html#ref-R-GGally)) to get the `ggpairs()` function which gives you not only scatterplots, but also a density curve for each variable and all pairwise correlations. See `?ggpairs` for details.
+
+The plotly.js library provides a trace specifically designed and optimized for scatterplot matrices (splom). To use it, provide numeric variables to the `dimensions` attribute of the `splom` trace type.
+
+```{r}
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(dplyr)
+library(plotly)
+library(ggplot2)
+library(GGally)
+
+dims <- dplyr::select_if(iris, is.numeric)
+dims <- purrr::map2(dims, names(dims), ~list(values=.x, label=.y))
+plot_ly(
+  type = "splom", dimensions = setNames(dims, NULL), 
+  showupperhalf = FALSE, diagonal = list(visible = FALSE)
+)
+```
+
+#### 13.1.2.1 Scatterplot matrices
+
+The plotly.js library provides a trace specifically designed and optimized for scatterplot matrices (splom). To use it, provide numeric variables to the `dimensions` attribute of the `splom` trace type.
+
+```{r}
+#| message: false
+#| warning: false
+
+dims <- dplyr::select_if(iris, is.numeric)
+dims <- purrr::map2(dims, names(dims), ~list(values=.x, label=.y))
+plot_ly(
+  type = "splom", dimensions = setNames(dims, NULL), 
+  showupperhalf = FALSE, diagonal = list(visible = FALSE)
+)
+```
+
+FIGURE 13.7: Linked brushing in a scatterplot matrix of the iris dataset. For the interactive, see [https://plotly-r.com/interactives/splom.html](https://plotly-r.com/interactives/splom)
+
+> What is SO cool about this is that you can select a part of the scatterplot and it will highlight the other plot of the other scatterplots to display the same part of that data. So if you see a cluster in one part you can laso it and be able to see if that cluster is showing up in other parts.
+
+#### 13.1.2.2 Generalized pairs plot
+
+The generalized pairs plot is an extension of the scatterplot matrix to support both discrete and numeric variables (Emerson et al. [2013](https://plotly-r.com/arranging-views#ref-gpp)). The `ggpairs()` function from the **GGally** package provides an interface for creating these plots via **ggplot2** (Schloerke et al. [2016](https://plotly-r.com/arranging-views#ref-GGally)). To implement `ggpairs()`, **GGally** introduces the notion of a matrix of **ggplot2** plot objects that it calls `ggmatrix()`. As Figure [13.8](https://plotly-r.com/arranging-views#fig:ggpairs) shows, the `ggplotly()` function has a method for converting ggmatrix objects directly:
+
+```{r}
+#| message: false
+#| warning: false
+pm <- GGally::ggpairs(iris, aes(color = Species))
+class(pm)
+#> [1] "gg"  "ggmatrix"
+ggplotly(pm)
+```
+
+As it turns out, **GGally** use `ggmatrix()` as a building block for other visualizations, like model diagnostic plots (`ggnostic()`). Sections [16.4.6](https://plotly-r.com/client-side-linking#ggally-ggpairs) and [16.4.7](https://plotly-r.com/client-side-linking#ggally-ggnostic) demonstrates how to leverage linked brushing in the `ggplotly()` versions of these plots.
+
+> In my opinion, only way in which I could see the pair plots being used is for school sector and grade band, since those are our only categorical variables (well, except for meeting/exceeding requirements). I do think school sector and grade are important context to have, but our project sponsors also advised against making this be something people could use to argue for charter schools.
+
+### Using Splom
+
+Plotly is known for its graphing libraries, but it's also a broader ecosystem for building interactive data apps, AI data analysis tools, and deploying and hosting Dash apps. Explore the full set of tools and platforms designed to help turn data into action.
+
+**Splom Trace**
+
+A scaterplot matrix is a matrix associated to n numerical arrays (data variables), \$X\^1,X\^2,.,X_n\$ , of the same length. The cell (i,j) of such a matrix displays the scatter plot of the variable Xi versus Xj ,
+
+The Plotly splom trace implementation for the scaterplot matrix does not require to set \$x=Xi\$ , and \$y=Xj\$, for each scatter plot. All arrays, \$X\^1,X\^2,.,X_n\$ , are passed once, through a list of dicts called dimensions, i.e. each array/variable represents a dimension.
+
+```{# {r eval = FALSE}
+# 
+# #| echo: false
+# #| message: false
+# #| warning: false
+# 
+# 
+# fig <- plot_ly() 
+# fig <- fig %>%
+#   add_trace(
+#     dimensions = list(
+#       list(label='string-1', values=X1),
+#       list(label='string-2', values=X2),
+#       list(label='string-n', values=Xn)),
+#     text=text,
+#     marker=list(...)
+#   )
+```
+
+The label in each dimension is assigned to the axes titles of the corresponding matrix cell.text is either a unique string assigned to all points displayed by splom or a list of strings of the same length as the dimensions, \$X_i\$. The `text[k]` is the tooltip for the \$k\^{th}\$ point in each cell.
+
+marker sets the markers attributes in all scatter plots.
+
+Example: Splom for the diabetes dataset
+
+It is used to predict the onset of diabetes based on 8 diagnostic measures. The diabetes file contains the diagnostic measures for 768 patients, that are labeled as non-diabetic (Outcome=0), respectively diabetic (Outcome=1). The splom associated to the 8 variables can illustrate the strength of the relationship between pairs of measures for diabetic/nondiabetic patients.
+
+```{r}
+#| message: false
+#| warning: false
+
+library(plotly)
+
+df = read.csv('https://raw.githubusercontent.com/plotly/datasets/master/diabetes.csv')
+
+pl_colorscale = list(c(0.0, '#119dff'),
+                  c(0.5, '#119dff'),
+                  c(0.5, '#ef553b'),
+                  c(1, '#ef553b'))
+
+axis = list(showline=FALSE,
+            zeroline=FALSE,
+            gridcolor='#ffff',
+            ticklen=4,
+            titlefont=list(size=13))
+
+fig <- df %>%
+  plot_ly() 
+fig <- fig %>%
+  add_trace(
+    type = 'splom',
+    dimensions = list(
+      list(label='Pregnancies', values=~Pregnancies),
+      list(label='Glucose', values=~Glucose),
+      list(label='BloodPressure', values=~BloodPressure),
+      list(label='SkinThickness', values=~SkinThickness),
+      list(label='Insulin', values=~Insulin),
+      list(label='BMI', values=~BMI),
+      list(label='DiabPedigreeFun', values=~DiabetesPedigreeFunction),
+      list(label='Age', values=~Age)
+    ),
+    text=~factor(Outcome, labels=c("non-diabetic","diabetic")),
+    diagonal=list(visible=F),
+    marker = list(
+      color = ~Outcome,
+      colorscale = pl_colorscale,
+      size = 5,
+      line = list(
+        width = 1,
+        color = 'rgb(230,230,230)'
+      )
+    )
+  ) 
+fig <- fig %>%
+  layout(
+    title = "Scatterplot Matrix (SPLOM) for Diabetes Dataset<br>Data source: <a href='https://www.kaggle.com/uciml/pima-indians-diabetes-database/data'>[1]</a>",
+    hovermode='closest',
+    dragmode = 'select',
+    plot_bgcolor='rgba(240,240,240, 0.95)',
+    xaxis=list(domain=NULL, showline=F, zeroline=F, gridcolor='#ffff', ticklen=4, titlefont=list(size=13)),
+    yaxis=list(domain=NULL, showline=F, zeroline=F, gridcolor='#ffff', ticklen=4, titlefont=list(size=13)),
+    xaxis2=axis,
+    xaxis3=axis,
+    xaxis4=axis,
+    xaxis5=axis,
+    xaxis6=axis,
+    xaxis7=axis,
+    xaxis8=axis,
+    yaxis2=axis,
+    yaxis3=axis,
+    yaxis4=axis,
+    yaxis5=axis,
+    yaxis6=axis,
+    yaxis7=axis,
+    yaxis8=axis
+  )
+
+fig
+```
+
+> This seems like a much better way to display categorical variables along with numeric variables. Grade brads might be a lot to show, but maybe we could pull it off or try to categorize more neatly, School sector by color would be very straightforward.
+
+Questions:
+
+1.  How many scatterplot matrices should we allow them to do?
+2.  Should it still be tract and school matrices side by side?
+3.  Is there any map component here?
+4.  How do we approach coloring by school sectors and grade bands?
+5.  What context / interpretation should we give them about what scatterplot matrices can be helpful to see, as well as what they are not helpful for?
+6.  What did you think of the pair plots sector? I don't like the correlation part, but I do think the boxplots were interesting... I would love to hear your thoughts. Personally I'm not a big fan but if anyone has ideas for how it could be used I am open.
+
+------------------------------------------------------------------------
+
+**Sources**:
+
+[*Interactive web-based data visualization with R, plotly, and shiny*](https://plotly-r.com/)
+
+[*Using Splom in R*](https://plotly.com/r/splom/)
