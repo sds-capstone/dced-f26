@@ -2298,8 +2298,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             ),
             br(),
-            h5(tags$b("Section 3.2: Outperforming Schools ")),
-            h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
+            fluidRow(
+              column(
+                width = 8, 
+                h5(tags$b("Section 3.2: Outperforming Schools ")),
+                h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
+              )
+            ),
             br(),
             fluidRow(
               column(
@@ -2308,10 +2313,17 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 
               )
             ),
-            leafletOutput("cluster1_outperformance_map", height = "450px"),
-            br(),
-            h6("Here are the schools that are outperforming:"),
-            uiOutput("cluster1_outperformers"),
+            fluidRow(
+              column(
+                width = 6,
+                leafletOutput("cluster1_outperformance_map", height = "450px")
+              ),
+              column(
+                width = 6,
+                h6("Here are the schools that are outperforming:"),
+                DT::DTOutput("cluster1_outperformers")
+              )
+            ),
             br(),
             h5("Section 3.3: Suggested Future Directions"),
             h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
@@ -3505,7 +3517,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       })
       
       
-     # Page 2 Outputs:
+     # Page 2 Outputs:----
       
       output$cluster_details2 <- renderUI({
         extra_info <- switch(
@@ -3651,9 +3663,26 @@ platform for public reporting, equitable resource allocation, and data-driven de
           add_c1_markers(c1_pts, selected_c1())
       }) |>
         bindEvent(selected_c1(), ignoreInit = TRUE)
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
     
-    # Outpeformance cluster 1 map
-      #cluster1_outperformance_map
+    # OUTPERFORMANCE SIDE BY SIDE: TABLE AND MAP ----
       
       lower_score_better <- c(
         "Chronically.Absent..K.12.",
@@ -3682,8 +3711,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
           )
       })   
       
-      draw_c1_outperformance_map <- function(map, d, v) {
-        map |>
+      selected_schools <- reactiveVal(NULL)
+      
+      toggle_school <- function(nm) {
+        cur <- selected_schools()
+        selected_schools(if(nm %in% cur) setdiff(cur, nm) else c(cur, nm))
+      }
+      
+      draw_c1_outperformance_map <- function(map, d, v, sel_names = character(0)) {
+        map <- map |>
           clearMarkers() |>
           clearControls() |>
           addCircleMarkers(
@@ -3706,6 +3742,21 @@ platform for public reporting, equitable resource allocation, and data-driven de
             title    = gsub("\n", "<br>", stringr::str_wrap(var_label(v), 28)),
             opacity  = 0.9
           )
+        
+        sel <- d |>
+          filter(SCHOOL_NAM %in% sel_names)
+        if (nrow(sel) > 0){
+          map <- map |>
+            addCircleMarkers(
+              data = sel,
+              radius = 12,
+              color = "#be1e2e",
+              weight = 3,
+              fill = FALSE,
+              options = pathOptions(interactive = FALSE)
+            )
+        }
+        map
       }   
       
  
@@ -3714,21 +3765,24 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         leaflet() |>
           addProviderTiles("Stadia.StamenTonerLite") |>
-          draw_c1_outperformance_map(d, isolate(input$clustering_school_y))
+          draw_c1_outperformance_map(d, isolate(input$clustering_school_y), isolate(selected_schools()))
       })
 
       observe({
         leafletProxy("cluster1_outperformance_map") |>
           draw_c1_outperformance_map(
             c1_outperformance_data(), 
-            input$clustering_school_y)
+            input$clustering_school_y,
+            selected_schools())
       }) |>
-        bindEvent(input$clustering_school_y, ignoreInit = TRUE)
+        bindEvent(input$clustering_school_y, selected_schools(), ignoreInit = TRUE)
       
       
       # adding a list of the school names that outperform
       
-      output$cluster1_outperformers <- renderTable({
+    
+      
+      c1_outperformance_table <- reactive({
         v <- input$clustering_school_y
         c1_outperformance_data() |>
           sf::st_drop_geometry() |>
@@ -3736,6 +3790,63 @@ platform for public reporting, equitable resource allocation, and data-driven de
           arrange(if (v %in% lower_score_better) value else desc(value)) |>
           transmute(School = SCHOOL_NAM, !!var_label(v) := value)
       })
+      
+      
+      output$cluster1_outperformers <- DT::renderDT({
+        DT::datatable(
+          c1_outperformance_table(),
+          selection = "multiple",
+          rownames  = FALSE,
+          options   = list(pageLength = 10)
+        ) |>
+          DT::formatRound(columns = 2, digits = 2)
+      })
+          
+        table_proxy <- DT::dataTableProxy("cluster1_outperformers")
+      
+        
+        observeEvent(input$cluster1_outperformance_map_marker_click, {
+          toggle_school(input$cluster1_outperformance_map_marker_click$id)
+        })
+        
+
+        observeEvent(input$cluster1_outperformers_rows_selected, ignoreNULL = FALSE, ignoreInit = TRUE, {
+          tbl  <- c1_outperformance_table()
+          rows <- input$cluster1_outperformers_rows_selected
+          rows <- rows[rows <= nrow(tbl)]          # guard against stale row numbers
+          cur  <- selected_schools()
+          
+          new <- union(setdiff(cur, tbl$School), tbl$School[rows])
+          if (!setequal(new, cur)) selected_schools(new)
+        })
+        
+        observeEvent(selected_schools(), ignoreInit = TRUE, {
+          rows <- which(c1_outperformance_table()$School %in% selected_schools())
+          DT::selectRows(table_proxy, if (length(rows) == 0) NULL else rows)
+        })
+        
+        
+        observeEvent(input$clear_outperformers_selection, selected_schools(character(0)))
+        observeEvent(input$clustering_school_y, selected_schools(character(0)), ignoreInit = TRUE)
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       
       # adding table that contains all the schools outperforming by 3 or more measures
       # minimum number of measures a school must beat the average on
