@@ -3271,8 +3271,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         plotly::plotlyProxy("sc_school_plot") |>
           plotly::plotlyProxyInvoke(
-            method = "update",
-            list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+            method = "restyle",
+            list("marker.color" = list(restyle_school_colors())), list(0)
           )
         
         sel_school_old(sel_school)
@@ -3326,8 +3326,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             
             plotly::plotlyProxy("sc_school_plot") |>
               plotly::plotlyProxyInvoke(
-                method = "update",
-                list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+                method = "restyle",
+                list("marker.color" = list(restyle_school_colors())), list(0)
               )
             
             sel_school_old(sel_school)
@@ -3470,7 +3470,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
     }) |>
-      bindEvent(input$sc_school_x, input$sc_school_y, input$clear_school_selection, ignoreInit = TRUE)
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
     
     # resetting graph when selection is cleared
     observe({
@@ -3479,7 +3479,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
           method = "restyle",
-          list(marker = list(color = restyle_school_colors())), list(0)
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
