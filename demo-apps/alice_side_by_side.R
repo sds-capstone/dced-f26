@@ -2080,7 +2080,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       # 3.1.5 Mockup Scatterplot Tab ----
       # just for making scatterplots, not really for interpreting
       tabPanel(
-        "Mockup Scatterplot Tab",
+        "Scatterplot Comparisons",
         # section 1 - tract stuff
         fluidRow(
           column(
