@@ -2080,7 +2080,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       # 3.1.5 Mockup Scatterplot Tab ----
       # just for making scatterplots, not really for interpreting
       tabPanel(
-        "Mockup Scatterplot Tab",
+        "Scatterplot Comparisons",
         # section 1 - tract stuff
         fluidRow(
           column(
@@ -3180,11 +3180,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
           short_name,
+          ifelse(is.na(group), "", paste0("<br>", group)),
           "<br>", input$sc_school_x, ": ", round(x, 2),
           "<br>", input$sc_school_y, ": ", round(y, 2)
         ),
-        hoverinfo = "text",
-        marker = list(color = "#8856a7", size = 9, opacity = 0.8)
+        hoverinfo = "text", showlegend = FALSE,
+        marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
       )
       
       # legend, one empty trace per shape
@@ -3270,8 +3271,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         plotly::plotlyProxy("sc_school_plot") |>
           plotly::plotlyProxyInvoke(
-            method = "update",
-            list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+            method = "restyle",
+            list("marker.color" = list(restyle_school_colors())), list(0)
           )
         
         sel_school_old(sel_school)
@@ -3325,8 +3326,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             
             plotly::plotlyProxy("sc_school_plot") |>
               plotly::plotlyProxyInvoke(
-                method = "update",
-                list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+                method = "restyle",
+                list("marker.color" = list(restyle_school_colors())), list(0)
               )
             
             sel_school_old(sel_school)
@@ -3469,7 +3470,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
     }) |>
-      bindEvent(input$sc_school_x, input$sc_school_y, input$clear_school_selection, ignoreInit = TRUE)
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
     
     # resetting graph when selection is cleared
     observe({
@@ -3478,7 +3479,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
           method = "restyle",
-          list(marker = list(color = restyle_school_colors())), list(0)
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
