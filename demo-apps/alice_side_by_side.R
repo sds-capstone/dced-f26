@@ -15,32 +15,35 @@ library(fs)
 
 # setting names for clustering variables etc.
 
-demographic_var_clustering = c('American Indian/Alaskan Native Enrolled',
-                               'Asian Enrolled',
-                               'Black/African-American Enrolled',
-                               'Children in Foster Care Enrolled',
-                               'Economically Disadvantaged Enrolled',
-                               'English Learners Enrolled',
-                               'Hispanic/Latino of Any Race Enrolled',
-                               'Homeless Enrolled',
-                               'Native Hawaiian/Other Pacific Islander Enrolled',
-                               'Students with Disabilities Enrolled',
-                               'Two or More Races Enrolled',
-                               'White Enrolled',
-                               "Overage Enrolled")
+demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
+                               "Asian.Enrolled",
+                               "Black.African.American.Enrolled",
+                               "Children.in.Foster.Care.Enrolled",
+                               "Economically.Disadvantaged.Enrolled",
+                               "English.Learners.Enrolled",
+                               "Hispanic.Latino.of.Any.Race.Enrolled",
+                               "Homeless.Enrolled",
+                               "Military.Connected.Enrolled",
+                               "Native.Hawaiian.Other.Pacific.Islander.Enrolled",
+                               "Overage.Enrolled",
+                               "Students.with.Disabilities.Enrolled",
+                               "Two.or.More.Races.Enrolled",
+                               "White.Enrolled")
 
 school_var_clustering = c(
-  'Four-Year Graduation Rate',
-  'Five-Year Graduation Rate',
-  '6-Month Postsecondary Enrollment (2023-24 Graduates)',
-  'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
-  'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
-  'Chronically Absent (K-12)',
-  'Chronically Truant (Compulsory Age)',
-  'CLASS - Pre-K Classroom Organization',
-  'CLASS - Pre-K Emotional Support',
-  'CLASS - Pre-K Instructional Support'
+  "Four Year Graduation Rate" = "Four.Year.Graduation.Rate",
+  "Five Year Graduation Rate" = "Five.Year.Graduation.Rate",
+  "6 Month Postsecondary Enrollment" = "X6.Month.Postsecondary.Enrollment..2023.24.Graduates.",
+  "Percent 3rd Graders Meeting/Exceeding ELA Requirements" = "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements",
+  "Percent 8th Graders Meeting/Exceeding Algebra Requirements" =  "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements",
+  "Chronically Absent" = "Chronically.Absent..K.12.",
+  "Chronically Truant" =  "Chronically.Truant..Compulsory.Age.",
+  "CLASS PreK Classroom Organization" = "CLASS...Pre.K.Classroom.Organization",
+  "CLASS PreK Emotional Support"= "CLASS...Pre.K.Emotional.Support",
+  "CLASS PreK Instructional Support" ="CLASS...Pre.K.Instructional.Support"
 )
+
+var_label <- function(v) names(school_var_clustering)[match(v, school_var_clustering)]
 
 variable_labels_clustering <- c(
   "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
@@ -402,6 +405,18 @@ load <- function(new_data) {
       rename(school_code = School.Code,
              school_sector = School.Sector)|>
       distinct(school_code, school_sector)
+    
+    # 2.2.2.1.3 Grade Bands: PK3-5, 6-8, 9-12, Adult/Alternative ===
+    # Also, (PK3-5; 6-8) (PK3-5, 6-8, 9-12), (6-8, 9-12)
+    
+    grade_bands_data <- read.csv(here::here("data-files", "grade_bands.csv"))
+    
+    grade_bands <- grade_bands_data |>
+      rename(year = School.year,
+             school_code = School.code,
+             grade_band = Grade.range)|> 
+      filter(year == "SY26-27")|>
+      select(school_code, grade_band)
     
   # 2.2.2.2 School Attendance Zones (elementary) ===
     
@@ -1377,7 +1392,7 @@ load <- function(new_data) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = variable %in% c("Overall Chronic Absenteeism Rate", "Pre-K Chronic Absenteeism Rate")) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry)
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry)
   
   
   school_geom_indicators <- rbind(
@@ -1389,7 +1404,7 @@ load <- function(new_data) {
     mutate(short_name = coalesce(short_name, paste("School", SCHOOL_ID))) |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) 
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) 
   
   
   
@@ -1422,7 +1437,7 @@ load <- function(new_data) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
   
   
@@ -1441,7 +1456,7 @@ load <- function(new_data) {
     st_as_sf() |>
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
-    select(variable, estimate, short_name, neighborhood, tract, percent, geometry) |>
+    select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
   
   
@@ -1453,6 +1468,24 @@ load <- function(new_data) {
     st_drop_geometry() |>
     select(short_name, variable, estimate) |>
     pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
+  
+  # sector + grade band for scatter shapes
+  sector_lookup <- read.csv(here::here("data-files", "sectors_data.csv")) |>
+    filter(School.Year == "SY25-26") |>
+    transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+  
+  band_lookup <- read.csv(here::here("data-files", "grade_bands.csv")) |>
+    filter(School.year == "SY26-27") |>
+    transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
+    distinct(SCHOOL_ID, .keep_all = TRUE)
+  
+  school_groups <- school_all |>
+    st_drop_geometry() |>
+    distinct(short_name, SCHOOL_ID) |>
+    distinct(short_name, .keep_all = TRUE) |>
+    left_join(sector_lookup, by = "SCHOOL_ID") |>
+    left_join(band_lookup, by = "SCHOOL_ID")
   
   # school points
   school_points <- school_all |>
@@ -1489,7 +1522,8 @@ load <- function(new_data) {
     school_all = school_all,
     school_scatter = school_scatter,
     school_points = school_points,
-    area_choices = area_choices
+    area_choices = area_choices,
+    school_groups = school_groups
     )
   )
 }
@@ -1742,7 +1776,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the left map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
-                  uiOutput("select1")
+                  uiOutput("select4")
                 )
               )
             ),
@@ -1878,7 +1912,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the right map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
-                  uiOutput("select2")
+                  uiOutput("select3")
                 )
               )
             ),
@@ -2034,8 +2068,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         fluidRow(
           column(
             width = 12,
-            uiOutput("select3"),
-            uiOutput("select4"),
+            uiOutput("select1"),
+            uiOutput("select2"),
             leafletOutput("map_block", height = "600px"),
             textOutput("pct_block"),
             tableOutput("stats_block"),
@@ -2103,6 +2137,17 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 4,
             selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
           )),
+        # shape boxes
+        fluidRow(
+          column(
+            width = 4,
+            checkboxInput("sc_shape_sector", "Shapes by School Sector", value = FALSE)
+          ),
+          column(
+            width = 4,
+            checkboxInput("sc_shape_band", "Shapes by Grade Band", value = FALSE)
+          )
+        ),
         # school scatter + map
         fluidRow(
           column(
@@ -2118,15 +2163,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       # Adding Clustering Tab ----
       
       tabPanel(
-        "Mockup Clustering",
-        fluidRow(
-          column(
-            width = 6,
-            selectInput("cluster_var", 
-                        "Cluster to Visualize",
-                        choices = cluster_var,
-                        selected = "All Clusters"
-            ))),
+        "Demographic Clustering",
+        
         tabsetPanel(
           id = "wizard",
           type = "hidden",
@@ -2134,20 +2172,44 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           tabPanel("page_1",
                    h4("Guided School Clustering Walkthrough"),
-                   "Step 1: Visualizing School Clustering",
+                   h5("Step 1: Visualizing School Clustering"),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       selectInput("cluster_var", 
+                                   "Cluster to Visualize",
+                                   choices = cluster_var,
+                                   selected = "All Clusters"
+                       ))),
+                   "Hierarchical clustering identified 4 demographic clusters in D.C. school-level data. Each of these clusters can be visualized on the map below. Using the `Cluster to Visualize tab`, you can click on specific clusters to examine them more closely.",
+                   br(),
+                   uiOutput("cluster_details"),
                    leafletOutput("clusters_map", height = "450px"),
                    br(),
-                   actionButton("page_1_next", "Next")
-                   ),
+                   div(
+                     style = "display: flex; justify-content: space-between; margin-top: 20px;",
+                     span(),
+                     actionButton("page_1_next", "Next")
+                   )
+                   
+          ),
           
           
           
           tabPanel("page_2",
                    h4("Guided School Clustering Walkthrough"),
-                   "Section 2: Summary Statistics by Cluster",
+                   h5("Section 2: Summary Statistics by Cluster"),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       selectInput("cluster_var", 
+                                   "Cluster to Visualize",
+                                   choices = cluster_var,
+                                   selected = "All Clusters"
+                       ))),
+                   "Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
                    br(),
-                   "We have identified 4 hierarchical demographic clusters within the Washington D.C. schools. Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
-                   
+                   uiOutput("cluster_details2"),
                    
                    fluidRow(
                      column(
@@ -2160,12 +2222,120 @@ platform for public reporting, equitable resource allocation, and data-driven de
                        h5("School-Level Characteristics"),
                        tableOutput("school_summary")
                      ),
+                     h5("Section 2.1: Cluster Makeup"),
+                     tags$ul(
+                       tags$li(tags$b(" Cluster 1:"), "Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
+                       tags$li(tags$b(" Cluster 2:"), "Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters."),
+                       tags$li(tags$b(" Cluster 3:"), "Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2."),
+                       tags$li(tags$b(" Cluster 4:"), "Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")),
                      br(),
-                     actionButton("page_2_prev", "Prev")
+                     div(
+                       style = "display: flex; justify-content: space-between; margin-top: 20px;",
+                       actionButton("page_2_prev", "Prev"),
+                       actionButton("page_2_next", "Next")
+                     )
+                     
                    ),
-      
-    )
-    )
+                   
+                   
+                   
+          ),
+          tabPanel("page_3",
+                   h4("Guided School Clustering Walkthrough"),
+                   h5(tags$b("Section 3: Deep Dive into Cluster 1")),
+                   h6("Now, we are going to look more into each specific cluster, starting with Cluster 1."),
+                   br(),
+                   tags$b("Reminder:"), 
+                   h6("These are schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
+                   br(),
+                   fluidRow(
+                     tags$b("Cluster 1's Educational Attainment Variable Summary"),
+                     tableOutput("cluster1_schoolsummary")
+                   ),
+                   
+                   
+                   # I am following Alice's code for the other tab
+                   
+                   
+                   fluidRow(
+                     column(
+                       width = 8,
+                       h5(tags$b("Section 3.1: Individual School Performance")),
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       
+                     ),
+                     column(
+                       width = 4,
+                       actionButton("clear_school_selection_c1", "Clear School Selection")
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       plotly::plotlyOutput("cluster1_plot", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       leafletOutput("cluster1_map", height = "450px")
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 8, 
+                       h5(tags$b("Section 3.2: Outperforming Schools ")),
+                       h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       leafletOutput("cluster1_outperformance_map", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       h6("Here are the schools that are outperforming:"),
+                       DT::DTOutput("cluster1_outperformers")
+                     )
+                   ),
+                   br(),
+                   h5("Section 3.3: Suggested Future Directions"),
+                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   br(),
+                   h6("Schools outperforming on 3 or more measures:"),
+                   tableOutput("cluster1_mutlti_outperformers"),
+                   
+                   
+                   
+                   
+                   
+                   
+                   div(
+                     style = "display: flex; justify-content: space-between; margin-top: 20px;",
+                     actionButton("page_3_prev", "Prev"),
+                     actionButton("page_3_next", "Next")
+                   )
+                   
+                   
+                   
+                   
+          )
+        )
       )
     ))
   
@@ -2180,46 +2350,44 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # setting a reactive value where data reloads when a button is pressed
     listed_data <- reactive({
-      print("button_triggered")
       if (input$load_data > 0) {
-        output$data_loading <- renderText({
-          "Loading in new data now."
-        })
       data_return <- load(new_data = TRUE)
-      output$data_loading <- renderText({
-        paste0("Data are now up to date as of ", Sys.time(), ".")
-      })
         } else {
-          
-        output$data_loading <- renderText({
-          old_time <- file_info(here::here("data-files", "data"))$modification_time
-          paste0("Up-to-date data were last loaded in on ", old_time, ".")
-        })
         data_return <- load(new_data = FALSE)
-        print("first loading")
-        
         }
       return(data_return)
       
     }) |>
       bindEvent(input$load_data, ignoreNULL = FALSE)
     
+    output$data_loading <- renderText({
+      if (!(input$load_data > 0)) {
+        old_time <- file_info(here::here("data-files", "data"))$modification_time
+        paste0("Up-to-date data were last loaded in on ", gsub("\\..*", "", old_time), ".")
+      } else if (input$load_data > 0) {
+        # ensuring that updated data are loaded in as soon as button is clicked
+        run_reactive <- listed_data()
+        old_time <- file_info(here::here("data-files", "data"))$modification_time
+        paste0("Up-to-date data were last loaded in on ", gsub("\\..*", "", old_time), ".")
+      }
+    })
+    
+    
     output$select1 <- renderUI({
-      selectInput("area_ind", "Select Area for Left Map", choices = listed_data()$area_choices, width = "40%")
-    })
-    
-    output$select2 <- renderUI({
-      selectInput("area_out", "Select Area for Right Map", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1], width = "40%")
-    })
-    
-    output$select3 <- renderUI({
       selectInput("area_block", "Area", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1])
     })
     
-    output$select4 <- renderUI({
+    output$select2 <- renderUI({
       selectInput("var_block", "Variable", choices = unique(listed_data()$block_long$variable), selected = unique(listed_data()$block_long$variable)[1])
     })
     
+    output$select3 <- renderUI({
+      selectInput("area_out", "Select Area for Right Map", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1], width = "40%")
+    })
+    
+    output$select4 <- renderUI({
+      selectInput("area_ind", "Select Area for Left Map", choices = listed_data()$area_choices, width = "40%")
+    })
     
     
     # 4.1.1 Reactive Filters for Maps ----
@@ -2963,6 +3131,14 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # initializing restyle_school_colors as a reactive value so it can be accessed and updated within reactive contexts
     restyle_school_colors <- reactiveVal(NULL)
+    
+    # only one box at a time
+    observeEvent(input$sc_shape_sector, {
+      if (input$sc_shape_sector) updateCheckboxInput(session, "sc_shape_band", value = FALSE)
+    })
+    observeEvent(input$sc_shape_band, {
+      if (input$sc_shape_band) updateCheckboxInput(session, "sc_shape_sector", value = FALSE)
+    })
 
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
@@ -2971,19 +3147,35 @@ platform for public reporting, equitable resource allocation, and data-driven de
           x = .data[[input$sc_school_x]],
           y = .data[[input$sc_school_y]]
         ) |>
-        drop_na()
+        drop_na() |>
+        left_join(listed_data()$school_groups, by = "short_name")
       req(nrow(d) > 0)
       
       d <- d |>
         mutate(plotly_row = 1:nrow(d)) |>
         mutate(plotly_id = paste(as.character(plotly_row), short_name))
       
+      # which shapes
+      shape_by <- if (input$sc_shape_sector) "school_sector" else if (input$sc_shape_band) "grade_band" else NULL
+      shape_list <- c("circle", "square", "diamond", "triangle-up", "triangle-down", "cross", "x", "star", "pentagon")
+      if (is.null(shape_by)) {
+        groups <- character(0)
+        d$group <- NA
+        d$shape <- "circle"
+      } else {
+        groups <- sort(unique(na.omit(listed_data()$school_groups[[shape_by]])))
+        d$group <- d[[shape_by]]
+        d$shape <- shape_list[match(d$group, groups)]
+        # no match = open circle
+        d$shape[is.na(d$shape)] <- "circle-open"
+      }
+      
       plotly_school_data(d)
       
       # updating restyle colors according to the data
       restyle_school_colors(rep("#8856a7", nrow(d)))
 
-      plotly::plot_ly(
+      p <- plotly::plot_ly(
         d, x = ~x, y = ~y, type = "scatter", mode = "markers",
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
@@ -2993,12 +3185,25 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         hoverinfo = "text",
         marker = list(color = "#8856a7", size = 9, opacity = 0.8)
-      ) |>
+      )
+      
+      # legend, one empty trace per shape
+      for (g in groups[groups %in% d$group]) {
+        p <- p |>
+          plotly::add_trace(
+            x = list(NA), y = list(NA), type = "scatter", mode = "markers", inherit = FALSE,
+            name = g, hoverinfo = "none", showlegend = TRUE,
+            marker = list(color = "#8856a7", symbol = shape_list[match(g, groups)], size = 9)
+          )
+      }
+      
+      p |>
         plotly::layout(
           xaxis = list(title = input$sc_school_x),
           yaxis = list(title = input$sc_school_y)
         ) |>
         plotly::event_register("plotly_click")
+      
     })
 
     # school map
@@ -3159,8 +3364,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           plotly::plotlyProxy("sc_school_plot") |>
             plotly::plotlyProxyInvoke(
-              method = "update",
-              list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+              method = "restyle",
+              list("marker.color" = list(restyle_school_colors())), list(0)
             )
           
           sel_school_old(sel_school)
@@ -3185,8 +3390,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
         )
 
       leafletProxy("sc_school_map") |>
@@ -3272,8 +3477,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
-          method = "update",
-          list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
+          method = "restyle",
+          list(marker = list(color = restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
@@ -3292,7 +3497,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     observeEvent(input$page_1_next, switch_page(2))
     observeEvent(input$page_2_prev, switch_page(1))
-    observeEvent(input$page_1_next, print("next clicked"))
+    observeEvent(input$page_2_next, switch_page(3))
+    observeEvent(input$page_3_prev, switch_page(2))
     
     
     # Shared Reactive Data  
@@ -3308,6 +3514,36 @@ platform for public reporting, equitable resource allocation, and data-driven de
         d
       })
       
+      cluster1_data <- reactive ({
+        listed_data()$pts |>
+        filter(cluster == 0)
+      })
+      
+      # Page 1 Outputs
+      
+      output$cluster_details <- renderUI({
+        extra_info <- switch(
+          input$cluster_var,
+          "Cluster 1" = tagList(
+            p("Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters.")),
+          "Cluster 2" = tagList(
+            p("Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters.")),
+          "Cluster 3" = tagList(
+            p("Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2.")
+          ),
+          "Cluster 4" = tagList(
+            p("Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")
+          ),
+          "All Clusters" = tagList(
+            p("All D.C. Schools.")
+          ))
+        tagList(
+          br(),
+          tags$b(paste("You selected", input$cluster_var,":")),
+          extra_info
+        )
+        
+      })
       
       # Page 1 Outputs
       
@@ -3334,7 +3570,31 @@ platform for public reporting, equitable resource allocation, and data-driven de
       })
       
       
-     # Page 2 Outputs:
+      # Page 2 Outputs:----
+      
+      output$cluster_details2 <- renderUI({
+        extra_info <- switch(
+          input$cluster_var,
+          "Cluster 1" = tagList(
+            p("Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters.")),
+          "Cluster 2" = tagList(
+            p("Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters.")),
+          "Cluster 3" = tagList(
+            p("Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2.")
+          ),
+          "Cluster 4" = tagList(
+            p("Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")
+          ),
+          "All Clusters" = tagList(
+            p("All D.C. Schools.")
+          ))
+        tagList(
+          br(),
+          tags$b(paste("You selected", input$cluster_var,":")),
+          extra_info
+        )
+        
+      })
       
       # Demographic summary statistics
       output$demographic_summary <- renderTable({
@@ -3346,8 +3606,303 @@ platform for public reporting, equitable resource allocation, and data-driven de
         summary_stats_cluster(clusters_data(), school_var_clustering)
       })
       
-    
-    
+      # Page 3 Outputs
+      
+      output$cluster1_schoolsummary <- renderTable(
+        summary_stats_cluster(cluster1_data(), school_var_clustering)
+      )
+      
+      # COPIED FROM ALICE's CODE - INTERACTIVE PLOT + MAP 
+      
+      
+      base_col <- "#8856a7"
+      sel_col  <- "#be1e2e"
+      
+      # Cluster 1 schools only (cluster == 0 in the data)
+      c1_pts <- reactive({
+        listed_data()$pts |> 
+          filter(cluster == 0)
+      })
+      
+      
+      selected_c1 <- reactiveVal(character(0))
+      
+      point_colors <- function(school_names, selected) {
+        ifelse(school_names %in% selected, sel_col, base_col)
+      }
+      
+      
+      c1_plot_data <- reactive({
+        req(input$clustering_school_y)
+        c1_pts() |>
+          sf::st_drop_geometry() |>
+          transmute(SCHOOL_NAM, y = .data[[input$clustering_school_y]]) |>
+          drop_na() |>
+          arrange(desc(y))
+      })
+      
+      
+      add_c1_markers <- function(map, d, selected) {
+        map |>
+          addCircleMarkers(
+            data = d,
+            radius = 5, color = "white", weight = 1,
+            fillColor = point_colors(d$SCHOOL_NAM, selected),
+            fillOpacity = 0.8,
+            label = ~ paste0("School: ", SCHOOL_NAM, " | Cluster: ", cluster + 1),
+            layerId = ~SCHOOL_NAM
+          )
+      }
+      
+      
+      output$cluster1_plot <- plotly::renderPlotly({
+        d <- c1_plot_data()
+        
+        plotly::plot_ly(
+          d, x = ~SCHOOL_NAM, y = ~y, type = "scatter",
+          key = ~SCHOOL_NAM, source = "c1_school",
+          hovertext = ~ paste0(SCHOOL_NAM, "<br>", var_label(input$clustering_school_y), ": ", round(y, 2)),
+          hoverinfo = "text",
+          marker = list(color = point_colors(d$SCHOOL_NAM, isolate(selected_c1())),
+                        opacity = 0.8)
+        ) |>
+          plotly::layout(
+            xaxis = list(title = "School", showticklabels = FALSE,
+                         categoryorder = "array", categoryarray = d$SCHOOL_NAM),
+            yaxis = list(title = var_label(input$clustering_school_y))
+          ) |>
+          plotly::event_register("plotly_click")
+      })
+      
+      output$cluster1_map <- renderLeaflet({
+        leaflet(c1_pts()) |>
+          addProviderTiles("Stadia.StamenTonerLite") |>
+          add_c1_markers(c1_pts(), character(0))
+      })
+      
+      
+      toggle_school <- function(nm) {
+        cur <- selected_c1()
+        selected_c1(if (nm %in% cur) setdiff(cur, nm) else c(cur, nm))
+      }
+      
+      observeEvent(
+        plotly::event_data("plotly_click", source = "c1_school", priority = "event"), {
+          clicked <- plotly::event_data("plotly_click", source = "c1_school",
+                                        priority = "event")$key
+          toggle_school(clicked)
+        })
+      
+      observeEvent(input$cluster1_map_marker_click, {
+        toggle_school(input$cluster1_map_marker_click$id)
+      })
+      
+      observeEvent(input$clear_school_selection_c1, {
+        selected_c1(character(0))
+      })
+      
+      
+      observe({
+        d <- c1_plot_data()
+        plotly::plotlyProxy("cluster1_plot") |>
+          plotly::plotlyProxyInvoke(
+            method = "update",
+            list(marker = list(color = point_colors(d$SCHOOL_NAM, selected_c1()),
+                               opacity = 0.8))
+          )
+      }) |>
+        bindEvent(selected_c1(), ignoreInit = TRUE)
+      
+      observe({
+        leafletProxy("cluster1_map") |>
+          clearMarkers() |>
+          add_c1_markers(c1_pts(), selected_c1())
+      }) |>
+        bindEvent(selected_c1(), ignoreInit = TRUE)
+      
+      # OUTPERFORMANCE SIDE BY SIDE: TABLE AND MAP ----
+      
+      lower_score_better <- c(
+        "Chronically.Absent..K.12.",
+        "Chronically.Truant..Compulsory.Age."
+      )
+      
+      highlight_col <- "#8856a7"
+      normal_col    <- "#bdbdbd"
+      
+      
+      c1_outperformance_data <- reactive({
+        req(input$clustering_school_y)
+        v <- input$clustering_school_y
+        
+        d <- listed_data()$pts |>
+          filter(cluster == 0) |>
+          mutate(value = .data[[v]]) |>
+          filter(!is.na(value))
+        
+        avg <- mean(d$value)
+        
+        d |>
+          mutate(
+            avg    = avg,
+            better = if (v %in% lower_score_better) value < avg else value > avg
+          )
+      })   
+      
+      selected_schools <- reactiveVal(NULL)
+      
+      toggle_school <- function(nm) {
+        cur <- selected_schools()
+        selected_schools(if(nm %in% cur) setdiff(cur, nm) else c(cur, nm))
+      }
+      
+      draw_c1_outperformance_map <- function(map, d, v, sel_names = character(0)) {
+        map <- map |>
+          clearMarkers() |>
+          clearControls() |>
+          addCircleMarkers(
+            data = d,
+            radius      = ~ ifelse(better, 7, 4),
+            color       = "white", weight = 1,
+            fillColor   = ~ ifelse(better, highlight_col, normal_col),
+            fillOpacity = ~ ifelse(better, 0.9, 0.6),
+            label = ~ paste0(
+              SCHOOL_NAM, " | ", var_label(v), ": ", round(value, 2),
+              " (avg: ", round(avg, 2), ")"
+            ),
+            layerId = ~SCHOOL_NAM
+          ) |>
+          addLegend(
+            position = "bottomright",
+            colors   = c(highlight_col, normal_col),
+            labels   = c(paste0("Better than average (", sum(d$better), ")"),
+                         paste0("Not better (", sum(!d$better), ")")),
+            title    = gsub("\n", "<br>", stringr::str_wrap(var_label(v), 28)),
+            opacity  = 0.9
+          )
+        
+        sel <- d |>
+          filter(SCHOOL_NAM %in% sel_names)
+        if (nrow(sel) > 0){
+          map <- map |>
+            addCircleMarkers(
+              data = sel,
+              radius = 12,
+              color = "#be1e2e",
+              weight = 3,
+              fill = FALSE,
+              options = pathOptions(interactive = FALSE)
+            )
+        }
+        map
+      }   
+      
+      
+      output$cluster1_outperformance_map <- renderLeaflet({
+        d <- isolate(c1_outperformance_data())
+        
+        leaflet() |>
+          addProviderTiles("Stadia.StamenTonerLite") |>
+          draw_c1_outperformance_map(d, isolate(input$clustering_school_y), isolate(selected_schools()))
+      })
+      
+      observe({
+        leafletProxy("cluster1_outperformance_map") |>
+          draw_c1_outperformance_map(
+            c1_outperformance_data(), 
+            input$clustering_school_y,
+            selected_schools())
+      }) |>
+        bindEvent(input$clustering_school_y, selected_schools(), ignoreInit = TRUE)
+      
+      
+      # adding a list of the school names that outperform
+      
+      
+      
+      c1_outperformance_table <- reactive({
+        v <- input$clustering_school_y
+        c1_outperformance_data() |>
+          sf::st_drop_geometry() |>
+          filter(better) |>
+          arrange(if (v %in% lower_score_better) value else desc(value)) |>
+          transmute(School = SCHOOL_NAM, !!var_label(v) := value)
+      })
+      
+      
+      output$cluster1_outperformers <- DT::renderDT({
+        DT::datatable(
+          c1_outperformance_table(),
+          selection = "multiple",
+          rownames  = FALSE,
+          options   = list(pageLength = 10)
+        ) |>
+          DT::formatRound(columns = 2, digits = 2)
+      })
+      
+      table_proxy <- DT::dataTableProxy("cluster1_outperformers")
+      
+      
+      observeEvent(input$cluster1_outperformance_map_marker_click, {
+        toggle_school(input$cluster1_outperformance_map_marker_click$id)
+      })
+      
+      
+      observeEvent(input$cluster1_outperformers_rows_selected, ignoreNULL = FALSE, ignoreInit = TRUE, {
+        tbl  <- c1_outperformance_table()
+        rows <- input$cluster1_outperformers_rows_selected
+        rows <- rows[rows <= nrow(tbl)]          # guard against stale row numbers
+        cur  <- selected_schools()
+        
+        new <- union(setdiff(cur, tbl$School), tbl$School[rows])
+        if (!setequal(new, cur)) selected_schools(new)
+      })
+      
+      observeEvent(selected_schools(), ignoreInit = TRUE, {
+        rows <- which(c1_outperformance_table()$School %in% selected_schools())
+        DT::selectRows(table_proxy, if (length(rows) == 0) NULL else rows)
+      })
+      
+      
+      observeEvent(input$clear_outperformers_selection, selected_schools(character(0)))
+      observeEvent(input$clustering_school_y, selected_schools(character(0)), ignoreInit = TRUE)
+      
+      
+      
+      # adding table that contains all the schools outperforming by 3 or more measures
+      # minimum number of measures a school must beat the average on
+      min_measures <- 3
+      
+      c1_multi_data <- reactive({
+        vars <- unname(school_var_clustering)
+        
+        d <- listed_data()$pts |>
+          filter(cluster == 0) |>
+          sf::st_drop_geometry()
+        
+        flags <- sapply(vars, function(v) {
+          x   <- d[[v]]
+          avg <- mean(x, na.rm = TRUE)
+          if (v %in% lower_score_better) x < avg else x > avg
+        })
+        colnames(flags) <- vars
+        
+        d |>
+          transmute(
+            School = SCHOOL_NAM,
+            `Measures Outperforming:` = as.integer(rowSums(flags, na.rm = TRUE)),
+            `Which Measures:` = apply(flags, 1, function(r) {
+              paste(var_label(vars[which(r)]), collapse = "; ")
+            })
+          )
+      })
+      
+      output$cluster1_mutlti_outperformers <- renderTable({
+        c1_multi_data() |>
+          filter(`Measures Outperforming:` >= min_measures) |>
+          arrange(desc(`Measures Outperforming:`), School)
+      })
+      
   }
 
     # 5.1 Run App ----
