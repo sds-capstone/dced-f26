@@ -11,14 +11,271 @@ library(tigris)
 library(arcgislayers)
 library(readxl)
 library(bslib)
+library(fs)
+
+# setting names for clustering variables etc.
+
+demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
+                               "Asian.Enrolled",
+                               "Black.African.American.Enrolled",
+                               "Children.in.Foster.Care.Enrolled",
+                               "Economically.Disadvantaged.Enrolled",
+                               "English.Learners.Enrolled",
+                               "Hispanic.Latino.of.Any.Race.Enrolled",
+                               "Homeless.Enrolled",
+                               "Military.Connected.Enrolled",
+                               "Native.Hawaiian.Other.Pacific.Islander.Enrolled",
+                               "Overage.Enrolled",
+                               "Students.with.Disabilities.Enrolled",
+                               "Two.or.More.Races.Enrolled",
+                               "White.Enrolled")
+
+school_var_clustering = c(
+  "Four Year Graduation Rate" = "Four.Year.Graduation.Rate",
+  "Five Year Graduation Rate" = "Five.Year.Graduation.Rate",
+  "6 Month Postsecondary Enrollment" = "X6.Month.Postsecondary.Enrollment..2023.24.Graduates.",
+  "Percent 3rd Graders Meeting/Exceeding ELA Requirements" = "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements",
+  "Percent 8th Graders Meeting/Exceeding Algebra Requirements" =  "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements",
+  "Chronically Absent" = "Chronically.Absent..K.12.",
+  "Chronically Truant" =  "Chronically.Truant..Compulsory.Age.",
+  "CLASS PreK Classroom Organization" = "CLASS...Pre.K.Classroom.Organization",
+  "CLASS PreK Emotional Support"= "CLASS...Pre.K.Emotional.Support",
+  "CLASS PreK Instructional Support" ="CLASS...Pre.K.Instructional.Support"
+)
+
+var_label <- function(v) names(school_var_clustering)[match(v, school_var_clustering)]
+
+variable_labels_clustering <- c(
+  "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
+  "Asian.Enrolled" = "Asian Enrollment",
+  "Black.African.American.Enrolled" = "Black / African American Enrollment",
+  "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
+  "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
+  "English.Learners.Enrolled" = "English Learners",
+  "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
+  "Homeless.Enrolled" = "Students Experiencing Homelessness",
+  "Military.Connected.Enrolled" = "Military-Connected Students",
+  "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
+  "Overage.Enrolled" = "Overage Students",
+  "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
+  "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
+  "White.Enrolled" = "White Enrollment",
+  "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
+  "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
+  "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
+  "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
+  "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
+  "Chronically.Absent..K.12." = "Chronic Absenteeism",
+  "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
+  "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
+  "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
+  "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
+)
+
+cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3", "Cluster 4")
+
+cluster_colors <- c(
+  "0" = "#FOFFFF",
+  "1" = "#B0E2FF",
+  "2" = "#AB82FF",
+  "3" = "#5D478B"
+  
+)
+
+# creating summary stats cluster function
+summary_stats_cluster <- function(data, variables) {
+  
+  vals <- data |>
+    st_drop_geometry() |>
+    select(all_of(variables))
+  
+  data.frame(
+    Variable = unname(variable_labels_clustering[variables]),
+    n = sapply(vals, function(x) sum(!is.na(x))),
+    median = sapply(vals, function(x) median(x, na.rm = TRUE)),
+    mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
+    sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
+  ) |>
+    mutate(
+      across(c(median, mean, sd), ~round(.x, 2))
+    )
+}
+
+# this is for fixing the legend so the NA value part goes below the legend
+css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
+html_fix <- as.character(htmltools::tags$style(type = "text/css", css_fix))
+
+# tract vars for the scatterplot tab dropdowns
+tract_scatter_vars <- c(
+  "Bachelor's or Higher Percentage",
+  "Child Development Centers Per Capita",
+  "Crimes Per Capita in 2025",
+  "Employment Rate Age 20-24",
+  "Employment Rate Age 25-29",
+  "High School Graduation Percentage",
+  "Land Use Diversity Score (0-1)",
+  "Median Household Income",
+  "Parks Per Capita",
+  "Percent 311 Calls Made for Sidewalk Repair",
+  "Percent Buildings of Good Quality",
+  "Percent Foreign-Born",
+  "Percent Homes Built Since 1970",
+  "Percent Households With Broadband Internet",
+  "Percent Households With Work Commute Under 45 Mins",
+  "Percent Housing Units Affordable",
+  "Percent Positive Land Uses",
+  "Percent Sidewalks Within 30 Feet of Streetlight",
+  "Percent Street Area With Bike Lanes",
+  "Percent Tract Alleys and Parking Lots",
+  "Percent Tract Along Safe Route to School",
+  "Percent Tract With Tree Canopy",
+  "Percent Tract Within 1/4 Mile of Trail",
+  "Percent Tract Within 10-Minute Walk of Park",
+  "Percent Tract Within 15-Minute Walk of Banking Institution",
+  "Percent Tract Within 15-Minute Walk of Cash Checking Institution",
+  "Percent Tract Within 15-Minute Walk of Farmers Market",
+  "Percent Tract Within 15-Minute Walk of Fire Station",
+  "Percent Tract Within 15-Minute Walk of Grocery Store",
+  "Percent Tract Within 15-Minute Walk of Health Care Facility",
+  "Percent Tract Within 15-Minute Walk of Healthy Corner Store",
+  "Percent Tract Within 15-Minute Walk of Library",
+  "Percent Tract Within 15-Minute Walk of Liquor Store",
+  "Percent Tract Within 15-Minute Walk of Mental Health Provider",
+  "Percent Tract Within 15-Minute Walk of Metro Station",
+  "Percent Tract Within 15-Minute Walk of Police Department",
+  "Percent Tract Within 15-Minute Walk of Recreation Center",
+  "Percent Tract Within 15-Minute Walk of Wireless Hotspot",
+  "Percent Tract Within 15-Minute Walk to Modernized School",
+  "Percent Tract Within 15-Minute Walk to Playground",
+  "Percent Tract Within 15-Minute Walk to School",
+  "Percent Tract Within 2-Minute Walk of Bus Stop",
+  "Percent Tract Within 2-Minute Walk of School Crossing Guard",
+  "Percent Tract Within 2-Minute Walk of Vacant Lot",
+  "Percent Tract Within 2-Minute Walk of Vacant or Blighted House",
+  "Percent Tract Within 250 Feet of High Injury Network Corridor",
+  "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location",
+  "Percent Tract Within 5-Minute Walk of Restaurant",
+  "Percent Tract Within Floodplain",
+  "Percent Tract in Low Food Access Area",
+  "Percent White Only",
+  "Poverty Rate (%)",
+  "Transit Stops Per Capita",
+  "2024 Voter Turnout (%)"
+)
+
+# school vars
+school_scatter_vars <- c(
+  "3rd Grade ELA Scores",
+  "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+  "6-Month Postsecondary Enrollment (2023-24 Graduates)",
+  "8th Grade Algebra Scores",
+  "Attendance Growth Rate",
+  "CLASS Metric - Pre-K Classroom Organization",
+  "CLASS Metric - Pre-K Emotional Support",
+  "CLASS Metric - Pre-K Instructional Support",
+  "Chronic Absenteeism Rates by School",
+  "Five-Year Graduation Rate",
+  "Four-Year Graduation Rate",
+  "Percent In-Boundary Students",
+  "Pre-K Chronic Absenteeism Rate",
+  "Student Economic Disadvantage"
+)
+
+variable_labels_clustering <- c(
+  "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
+  "Asian.Enrolled" = "Asian Enrollment",
+  "Black.African.American.Enrolled" = "Black / African American Enrollment",
+  "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
+  "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
+  "English.Learners.Enrolled" = "English Learners",
+  "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
+  "Homeless.Enrolled" = "Students Experiencing Homelessness",
+  "Military.Connected.Enrolled" = "Military-Connected Students",
+  "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
+  "Overage.Enrolled" = "Overage Students",
+  "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
+  "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
+  "White.Enrolled" = "White Enrollment",
+  "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
+  "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
+  "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
+  "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
+  "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
+  "Chronically.Absent..K.12." = "Chronic Absenteeism",
+  "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
+  "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
+  "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
+  "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
+)
+
+# 2.4 Theming ----
+# theming! see the theming doc i created for more themeing options we could do
+# https://docs.google.com/document/d/1OP1wcjPOscsBWhuMeGXRL6NeRck9Z2xCrjg9wSYaoVE/edit?usp=sharing
+# for now, theme- default bootstrap w DME colors and edscape fonts 
+# ibm plex sans for everything, jetbrains mono for code
+# see rory style guide
+dme_theme <- bs_theme(
+  version = 5,
+  preset = "brite",
+  bg = "#FFFFFF", # white
+  fg = "#0a2c39", # blue
+  primary = "#be1e2e", # red
+  secondary = "#9e9e9e", # gray
+  base_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
+  heading_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
+  code_font = font_google("JetBrains Mono"),
+  "font-family-p" = font_google("IBM Plex Sans", wght = c(400, 700))
+) |>
+  # wanted the labels inside the p tags to still be montserrart
+  bs_add_rules("p { font-family: $font-family-p; } label p { font-family: inherit; }") |>
+  # text wrap in longer category names (like built enviro) don't go off the panel thingy
+  bs_add_rules(".dropdown-toggle { white-space: normal; }") |>
+  # navy title bar
+  bs_add_rules(".container-fluid > h2 { background-color: #0a2c39; color: #ffffff; padding: 18px 20px; margin: 0 -12px 16px; border-bottom: 6px solid #be1e2e; }") |>
+  # red active tab
+  bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }") |>
+  # red headings
+  bs_add_rules("h3, h4 { color: #be1e2e; }")
+
+# all report card students only, by school (dcps and charter)
+
+# school locations- dcps from the shapefile, charters from dc gis
+dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
+  st_transform(4326) |>
+  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+  select(SCHOOL_ID, geometry)
+
+charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = "SCHOOL_ID") |>
+  st_transform(4326) |>
+  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+  select(SCHOOL_ID, geometry)
+
+school_locations <- rbind(dcps_locations, charter_locations) |>
+  distinct(SCHOOL_ID, .keep_all = TRUE)
+
+school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
+  transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
+  distinct(SCHOOL_ID, .keep_all = TRUE)
+
+prep_geom <- function(x, id_col, var_name) {
+  x |>
+    filter(!st_is_empty(geometry), !is.na(estimate)) |>
+    mutate(
+      SCHOOL_ID = as.integer(.data[[id_col]]),
+      estimate  = as.numeric(estimate),
+      variable  = var_name
+    ) |>
+    select(variable, estimate, SCHOOL_ID, geometry)
+}
+
+geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
 
 # 2. Loading Function ----
-load <- function(new_data = FALSE) {
+load <- function(new_data) {
   # 2.1 Local Data ====
   if (new_data == FALSE) {
     data <- readRDS(here::here("data-files", "data"))
     block_long <- readRDS(here::here("data-files", "block_long"))
-    geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
     elascores_geom <- readRDS(here::here("data-files", "elascores_geom"))
@@ -29,94 +286,6 @@ load <- function(new_data = FALSE) {
     schools_clustering_cleaned_ind <- readRDS(here::here("data-files", "schools_clustering_cleaned_ind"))
   }
   
-  cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3", "Cluster 4")
-  
-  demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
-                                 "Asian.Enrolled",
-                                 "Black.African.American.Enrolled",
-                                 "Children.in.Foster.Care.Enrolled",
-                                 "Economically.Disadvantaged.Enrolled",
-                                 "English.Learners.Enrolled",
-                                 "Hispanic.Latino.of.Any.Race.Enrolled",
-                                 "Homeless.Enrolled",
-                                 "Military.Connected.Enrolled",
-                                 "Native.Hawaiian.Other.Pacific.Islander.Enrolled",
-                                 "Overage.Enrolled",
-                                 "Students.with.Disabilities.Enrolled",
-                                 "Two.or.More.Races.Enrolled",
-                                 "White.Enrolled")
-  
-  school_var_clustering = c(
-    "Four Year Graduation Rate" = "Four.Year.Graduation.Rate",
-    "Five Year Graduation Rate" = "Five.Year.Graduation.Rate",
-    "6 Month Postsecondary Enrollment" = "X6.Month.Postsecondary.Enrollment..2023.24.Graduates.",
-    "Percent 3rd Graders Meeting/Exceeding ELA Requirements" = "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements",
-    "Percent 8th Graders Meeting/Exceeding Algebra Requirements" =  "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements",
-    "Chronically Absent" = "Chronically.Absent..K.12.",
-    "Chronically Truant" =  "Chronically.Truant..Compulsory.Age.",
-   "CLASS PreK Classroom Organization" = "CLASS...Pre.K.Classroom.Organization",
-   "CLASS PreK Emotional Support"= "CLASS...Pre.K.Emotional.Support",
-    "CLASS PreK Instructional Support" ="CLASS...Pre.K.Instructional.Support"
-  )
-  
-  var_label <- function(v) names(school_var_clustering)[match(v, school_var_clustering)]
-  
-  variable_labels_clustering <- c(
-    "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
-    "Asian.Enrolled" = "Asian Enrollment",
-    "Black.African.American.Enrolled" = "Black / African American Enrollment",
-    "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
-    "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
-    "English.Learners.Enrolled" = "English Learners",
-    "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
-    "Homeless.Enrolled" = "Students Experiencing Homelessness",
-    "Military.Connected.Enrolled" = "Military-Connected Students",
-    "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
-    "Overage.Enrolled" = "Overage Students",
-    "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
-    "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
-    "White.Enrolled" = "White Enrollment",
-    "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
-    "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
-    "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
-    "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
-    "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
-    "Chronically.Absent..K.12." = "Chronic Absenteeism",
-    "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
-    "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
-    "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
-    "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
-  )
-  
-  
-  
-  pts <- st_as_sf(schools_clustering_cleaned_ind)
-  
-  cluster_colors <- c(
-    "0" = "#FOFFFF",
-    "1" = "#B0E2FF",
-    "2" = "#AB82FF",
-    "3" = "#5D478B"
-    
-  )
-  
-  summary_stats_cluster <- function(data, variables) {
-    
-    vals <- data |>
-      st_drop_geometry() |>
-      select(all_of(variables))
-    
-    data.frame(
-      Variable = unname(variable_labels_clustering[variables]),
-      n = sapply(vals, function(x) sum(!is.na(x))),
-      median = sapply(vals, function(x) median(x, na.rm = TRUE)),
-      mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
-      sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
-    ) |>
-      mutate(
-        across(c(median, mean, sd), ~round(.x, 2))
-      )
-  }
   # 2.2 Remote Data ----
     if (new_data == TRUE) {
       # reading in voter turnout by tract, because the data source won't update itself across different years
@@ -124,25 +293,7 @@ load <- function(new_data = FALSE) {
       
     # Setting API key for census data. Pulls data from census package
     census_api_key("6fdd3d02e0762b982b0c2188bfd0d01b406d7c60")
-    
-    
-    summary_stats_cluster <- function(data, variables) {
-      
-      vals <- data |>
-        st_drop_geometry() |>
-        select(all_of(variables))
-      
-      data.frame(
-        Variable = unname(variable_labels_clustering[variables]),
-        n = sapply(vals, function(x) sum(!is.na(x))),
-        median = sapply(vals, function(x) median(x, na.rm = TRUE)),
-        mean = sapply(vals, function(x) mean(x, na.rm = TRUE)),
-        sd = sapply(vals, function(x) sd(x, na.rm = TRUE))
-      ) |>
-        mutate(
-          across(c(median, mean, sd), ~round(.x, 2))
-        )
-    }
+  
     
     
   # 2.2.1 Tract Data ====
@@ -255,19 +406,17 @@ load <- function(new_data = FALSE) {
              school_sector = School.Sector)|>
       distinct(school_code, school_sector)
     
-    
-  # 2.2.2.1.3 Grade Bands: PK3-5, 6-8, 9-12, Adult/Alternative ===
+    # 2.2.2.1.3 Grade Bands: PK3-5, 6-8, 9-12, Adult/Alternative ===
     # Also, (PK3-5; 6-8) (PK3-5, 6-8, 9-12), (6-8, 9-12)
     
     grade_bands_data <- read.csv(here::here("data-files", "grade_bands.csv"))
     
-    grade_bands <- grade_bands_school_sectors |>
+    grade_bands <- grade_bands_data |>
       rename(year = School.year,
              school_code = School.code,
              grade_band = Grade.range)|> 
       filter(year == "SY26-27")|>
       select(school_code, grade_band)
-    
     
   # 2.2.2.2 School Attendance Zones (elementary) ===
     
@@ -288,11 +437,13 @@ load <- function(new_data = FALSE) {
       mutate(short_name = substr(NAME, 1, nchar(NAME) - 44)) |>
       st_transform(crs = 4326) |>
       select(c(variable, estimate, short_name, TRACTCE, geometry))
+    
 
     data <- data |>
       left_join(tract_weighted, by = "TRACTCE") |>
       filter(!is.na(neighborhood)) |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
     # END tract/ward/neighborhood part!
 
@@ -318,6 +469,7 @@ load <- function(new_data = FALSE) {
       mutate(estimate = round(estimate / pop, 2)) |>
       mutate(variable = "Crimes Per Capita in 2025") |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
     
   # 2.2.5 Grad and Commute Data ====
     # HS grad grads (includes demographic rates too), but doesn't include charter schools
@@ -630,11 +782,14 @@ load <- function(new_data = FALSE) {
       st_transform(st_crs(geo_abs_joined))
 
     ward_join_abs <- st_transform(wards_projected, st_crs(geo_abs_joined))
+    
 
     geo_abs_joined <- geo_abs_joined |>
       st_join(neighborhood_join_abs, join = st_within) |>
       st_join(ward_join_abs, join = st_within) |>
+      rename(neighborhood = neighborhood.x, ward = ward.x) |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
   # 2.2.8 Air Quality Data ====
 
@@ -777,6 +932,7 @@ load <- function(new_data = FALSE) {
       left_join(tract_weighted, by = "TRACTCE") |>
       st_as_sf() |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
   # 2.2.10 Child Development Centers Data ====
 
@@ -803,6 +959,7 @@ load <- function(new_data = FALSE) {
         variable = "Child Development Centers Per Capita"
       ) |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
   # 2.2.11 Affordable Housing Data ====
 
@@ -836,6 +993,7 @@ load <- function(new_data = FALSE) {
         variable = "Affordable Housing Units Constructed Since 2015 Per Capita"
       ) |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
   # 2.2.12 Transit Stops Data ==== 
 
@@ -914,6 +1072,7 @@ load <- function(new_data = FALSE) {
         variable = "Parks Per Capita"
       ) |>
       select(variable, estimate, short_name, neighborhood, ward, geometry)
+    
 
     # parks and recs overlay for checkbox
 
@@ -1097,46 +1256,6 @@ load <- function(new_data = FALSE) {
       group_by(cluster) |>
       summarize(cluster_counts = n())
     
-    cluster_var <- c("All Clusters", "Cluster 1", "Cluster 2", "Cluster 3")
-    
-    
-    
-    demographic_var_clustering = c('American Indian/Alaskan Native Enrolled',
-                                   'Asian Enrolled',
-                                   'Black/African-American Enrolled',
-                                   'Children in Foster Care Enrolled',
-                                   'Economically Disadvantaged Enrolled',
-                                   'English Learners Enrolled',
-                                   'Hispanic/Latino of Any Race Enrolled',
-                                   'Homeless Enrolled',
-                                   'Native Hawaiian/Other Pacific Islander Enrolled',
-                                   'Students with Disabilities Enrolled',
-                                   'Two or More Races Enrolled',
-                                   'White Enrolled',
-                                   "Overage Enrolled")
-    
-    school_var_clustering = c(
-      'Four-Year Graduation Rate',
-      'Five-Year Graduation Rate',
-      '6-Month Postsecondary Enrollment (2023-24 Graduates)',
-      'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
-      'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
-      'Chronically Absent (K-12)',
-      'Chronically Truant (Compulsory Age)',
-      'CLASS - Pre-K Classroom Organization',
-      'CLASS - Pre-K Emotional Support',
-      'CLASS - Pre-K Instructional Support'
-    )
-    
-    
-    cluster_colors <- c(
-      "0" = "#FOFFFF",
-      "1" = "#B0E2FF",
-      "2" = "#AB82FF",
-      "3" = "#5D478B"
-      
-    )
-    
     summary_stats_cluster <- function(data, variables) {
       
       vals <- data |>
@@ -1223,56 +1342,44 @@ load <- function(new_data = FALSE) {
       st_as_sf() |>
       select(variable, estimate, short_name, neighborhood, ward, geometry, percent, dollars, pop)
 
+    
     # i tried to save everything to data files so make sure it works when u run
     saveRDS(data, file = here::here("data-files", "data"))
     saveRDS(block_long, file = here::here("data-files", "block_long"))
-    saveRDS(geo_abs_joined, file = here::here("data-files", "geo_abs_joined"))
     saveRDS(dc_parks_overlay, file = here::here("data-files", "dc_parks_overlay"))
     saveRDS(air_quality_by_sites_sf, file = here::here("data-files", "air_quality_by_sites_sf"))
     saveRDS(elascores_geom, file = here::here("data-files", "elascores_geom"))
     saveRDS(mathscores_geom, file = here::here("data-files", "mathscores_geom"))
     saveRDS(econdis_geom, file = here::here("data-files", "econdis_geom"))
     saveRDS(schools_clustering_cleaned_ind, file = here::here("data-files", "schools_clustering_cleaned_ind"))
-  }
+    }
+  
+  pts <- st_as_sf(schools_clustering_cleaned_ind)
+  
   # 2.2.16 School Indicator Data (attendance + pre-k CLASS scores) ====
-
-  # all report card students only, by school (dcps and charter)
-
-  # school locations- dcps from the shapefile, charters from dc gis
-  dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
-    st_transform(4326) |>
-    mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-    select(SCHOOL_ID, geometry)
-
-  charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = "SCHOOL_ID") |>
-    st_transform(4326) |>
-    mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-    select(SCHOOL_ID, geometry)
-
-  school_locations <- rbind(dcps_locations, charter_locations) |>
-    distinct(SCHOOL_ID, .keep_all = TRUE)
-
+  
   # tract polygons w neighborhood and ward
   tract_areas <- data |>
     filter(variable == "Poverty Rate (%)") |>
     select(neighborhood, ward, short_name, pop, land_area) |>
     rename(tract = short_name)
-
+  
+  
   school_indicators <- bind_rows(
     # read as character bc some scores have n<10 in them
     read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character"),
     read.csv(here::here("data-files", "CLASS_metrics.csv"), colClasses = "character")
-            
+    
   ) |>
     filter(Student.Group == "All Report Card Students") |>
     mutate(
       variable = recode(Metric,
-        "Chronic Absenteeism" = "Chronic Absenteeism Rates by School",
-        "Pre-K Chronic Absenteeism" = "Pre-K Chronic Absenteeism Rate",
-        "Attendance Growth" = "Attendance Growth Rate",
-        "CLASS - Pre-K Classroom Organization" = "CLASS Metric - Pre-K Classroom Organization",
-        "CLASS - Pre-K Emotional Support" = "CLASS Metric - Pre-K Emotional Support",
-        "CLASS - Pre-K Instructional Support" = "CLASS Metric - Pre-K Instructional Support"
+                        "Chronic Absenteeism" = "Chronic Absenteeism Rates by School",
+                        "Pre-K Chronic Absenteeism" = "Pre-K Chronic Absenteeism Rate",
+                        "Attendance Growth" = "Attendance Growth Rate",
+                        "CLASS - Pre-K Classroom Organization" = "CLASS Metric - Pre-K Classroom Organization",
+                        "CLASS - Pre-K Emotional Support" = "CLASS Metric - Pre-K Emotional Support",
+                        "CLASS - Pre-K Instructional Support" = "CLASS Metric - Pre-K Instructional Support"
       ),
       # n<10 making NA
       estimate = suppressWarnings(as.numeric(Metric.Score)),
@@ -1287,20 +1394,6 @@ load <- function(new_data = FALSE) {
     mutate(percent = variable %in% c("Overall Chronic Absenteeism Rate", "Pre-K Chronic Absenteeism Rate")) |>
     select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry)
   
-  school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
-    transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
-    distinct(SCHOOL_ID, .keep_all = TRUE)
-  
-  prep_geom <- function(x, id_col, var_name) {
-    x |>
-      filter(!st_is_empty(geometry), !is.na(estimate)) |>
-      mutate(
-        SCHOOL_ID = as.integer(.data[[id_col]]),
-        estimate  = as.numeric(estimate),
-        variable  = var_name
-      ) |>
-      select(variable, estimate, SCHOOL_ID, geometry)
-  }
   
   school_geom_indicators <- rbind(
     prep_geom(elascores_geom,  "School Code", "3rd Grade ELA Scores"),
@@ -1312,14 +1405,15 @@ load <- function(new_data = FALSE) {
     st_join(tract_areas, join = st_within) |>
     mutate(percent = TRUE) |>
     select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) 
-    
-    
+  
+  
+  
   
   school_indicators <- rbind(school_indicators, school_geom_indicators)
   
   school_indicators <- school_indicators |>
     st_join(wards_projected, join = st_within)
-
+  
   # grad + postsec
   school_grad <- read.csv(here::here("data-files", "graduation_college_enrollment.csv"), colClasses = "character") |>
     filter(
@@ -1345,7 +1439,8 @@ load <- function(new_data = FALSE) {
     mutate(percent = TRUE) |>
     select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
-
+  
+  
   # in boundary
   school_inb <- read.csv(here::here("data-files", "dcps_in_boundary.csv"), colClasses = "character") |>
     mutate(
@@ -1363,42 +1458,44 @@ load <- function(new_data = FALSE) {
     mutate(percent = TRUE) |>
     select(variable, estimate, short_name, SCHOOL_ID, neighborhood, tract, percent, geometry) |>
     st_join(wards_projected, join = st_within)
-
+  
+  
   # scatter + map tabs
   school_all <- rbind(school_indicators, school_grad, school_inb)
-
+  
   # school scatter data
   school_scatter <- school_all |>
     st_drop_geometry() |>
     select(short_name, variable, estimate) |>
     pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
-
+  
   # sector + grade band for scatter shapes
   sector_lookup <- read.csv(here::here("data-files", "sectors_data.csv")) |>
     filter(School.Year == "SY25-26") |>
     transmute(SCHOOL_ID = School.Code, school_sector = School.Sector) |>
     distinct(SCHOOL_ID, .keep_all = TRUE)
-
+  
   band_lookup <- read.csv(here::here("data-files", "grade_bands.csv")) |>
     filter(School.year == "SY26-27") |>
     transmute(SCHOOL_ID = School.code, grade_band = Grade.range) |>
     distinct(SCHOOL_ID, .keep_all = TRUE)
-
+  
   school_groups <- school_all |>
     st_drop_geometry() |>
     distinct(short_name, SCHOOL_ID) |>
     distinct(short_name, .keep_all = TRUE) |>
     left_join(sector_lookup, by = "SCHOOL_ID") |>
     left_join(band_lookup, by = "SCHOOL_ID")
-
+  
   # school points
   school_points <- school_all |>
     select(short_name, neighborhood, tract, ward) |>
     distinct(short_name, .keep_all = TRUE)
   
   
-
-    # 2.3 Variables for indicator Drop down ----
+  
+  
+  # 2.3 Variables for indicator Drop down ----
   # dropdown shows list of area type
   # filters to only that area type
   area_choices <- list(
@@ -1406,143 +1503,32 @@ load <- function(new_data = FALSE) {
     "Wards"         = sort(unique(na.omit(data$ward))),
     "Neighborhoods" = sort(unique(na.omit(data$neighborhood)))
   )
-
-  abs_var <- unique(geo_abs_joined$variable)
-
-  # this is for fixing the legend so the NA value part goes below the legend
-  css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
-  html_fix <- as.character(htmltools::tags$style(type = "text/css", css_fix))
-
-  # tract vars for the scatterplot tab dropdowns
-  tract_scatter_vars <- c(
-    "Bachelor's or Higher Percentage",
-    "Child Development Centers Per Capita",
-    "Employment Rate Age 20-24",
-    "Employment Rate Age 25-29",
-    "High School Graduation Percentage",
-    "Land Use Diversity Score (0-1)",
-    "Median Household Income",
-    "Parks Per Capita",
-    "Percent 311 Calls Made for Sidewalk Repair",
-    "Percent Buildings of Good Quality",
-    "Percent Foreign-Born",
-    "Percent Homes Built Since 1970",
-    "Percent Households With Broadband Internet",
-    "Percent Households With Work Commute Under 45 Mins",
-    "Percent Housing Units Affordable",
-    "Percent Positive Land Uses",
-    "Percent Sidewalks Within 30 Feet of Streetlight",
-    "Percent Street Area With Bike Lanes",
-    "Percent Tract Alleys and Parking Lots",
-    "Percent Tract Along Safe Route to School",
-    "Percent Tract With Tree Canopy",
-    "Percent Tract Within 1/4 Mile of Trail",
-    "Percent Tract Within 10-Minute Walk of Park",
-    "Percent Tract Within 15-Minute Walk of Banking Institution",
-    "Percent Tract Within 15-Minute Walk of Cash Checking Institution",
-    "Percent Tract Within 15-Minute Walk of Farmers Market",
-    "Percent Tract Within 15-Minute Walk of Fire Station",
-    "Percent Tract Within 15-Minute Walk of Grocery Store",
-    "Percent Tract Within 15-Minute Walk of Health Care Facility",
-    "Percent Tract Within 15-Minute Walk of Healthy Corner Store",
-    "Percent Tract Within 15-Minute Walk of Library",
-    "Percent Tract Within 15-Minute Walk of Liquor Store",
-    "Percent Tract Within 15-Minute Walk of Mental Health Provider",
-    "Percent Tract Within 15-Minute Walk of Metro Station",
-    "Percent Tract Within 15-Minute Walk of Police Department",
-    "Percent Tract Within 15-Minute Walk of Recreation Center",
-    "Percent Tract Within 15-Minute Walk of Wireless Hotspot",
-    "Percent Tract Within 15-Minute Walk to Modernized School",
-    "Percent Tract Within 15-Minute Walk to Playground",
-    "Percent Tract Within 15-Minute Walk to School",
-    "Percent Tract Within 2-Minute Walk of Bus Stop",
-    "Percent Tract Within 2-Minute Walk of School Crossing Guard",
-    "Percent Tract Within 2-Minute Walk of Vacant Lot",
-    "Percent Tract Within 2-Minute Walk of Vacant or Blighted House",
-    "Percent Tract Within 250 Feet of High Injury Network Corridor",
-    "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location",
-    "Percent Tract Within 5-Minute Walk of Restaurant",
-    "Percent Tract Within Floodplain",
-    "Percent Tract in Low Food Access Area",
-    "Percent White Only",
-    "Poverty Rate (%)",
-    "Transit Stops Per Capita",
-    "2024 Voter Turnout (%)"
-  )
-
-  # school vars
-  school_scatter_vars <- c(
-    "3rd Grade ELA Scores",
-    "12-Month Postsecondary Enrollment (2022-23 Graduates)",
-    "6-Month Postsecondary Enrollment (2023-24 Graduates)",
-    "8th Grade Algebra Scores",
-    "Attendance Growth Rate",
-    "CLASS Metric - Pre-K Classroom Organization",
-    "CLASS Metric - Pre-K Emotional Support",
-    "CLASS Metric - Pre-K Instructional Support",
-    "Chronic Absenteeism Rates by School",
-    "Five-Year Graduation Rate",
-    "Four-Year Graduation Rate",
-    "Percent In-Boundary Students",
-    "Pre-K Chronic Absenteeism Rate",
-    "Student Economic Disadvantage"
-  )
   
-  variable_labels_clustering <- c(
-    "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
-    "Asian.Enrolled" = "Asian Enrollment",
-    "Black.African.American.Enrolled" = "Black / African American Enrollment",
-    "Children.in.Foster.Care.Enrolled" = "Students in Foster Care",
-    "Economically.Disadvantaged.Enrolled" = "Economically Disadvantaged Students",
-    "English.Learners.Enrolled" = "English Learners",
-    "Hispanic.Latino.of.Any.Race.Enrolled" = "Hispanic / Latino Enrollment",
-    "Homeless.Enrolled" = "Students Experiencing Homelessness",
-    "Military.Connected.Enrolled" = "Military-Connected Students",
-    "Native.Hawaiian.Other.Pacific.Islander.Enrolled" = "Native Hawaiian / Pacific Islander Enrollment",
-    "Overage.Enrolled" = "Overage Students",
-    "Students.with.Disabilities.Enrolled" = "Students with Disabilities",
-    "Two.or.More.Races.Enrolled" = "Multiracial Enrollment",
-    "White.Enrolled" = "White Enrollment",
-    "Four.Year.Graduation.Rate" = "4-Year Graduation Rate",
-    "Five.Year.Graduation.Rate" = "5-Year Graduation Rate",
-    "X6.Month.Postsecondary.Enrollment..2023.24.Graduates." = "6-Month Postsecondary Enrollment",
-    "Percent.3rd.Graders.Meeting.or.Exceeding.ELA.Requirements" = "3rd Grade ELA Proficiency",
-    "Percent.8th.Graders.Meeting.or.Exceeding.Algebra.Requirements" = "8th Grade Algebra Proficiency",
-    "Chronically.Absent..K.12." = "Chronic Absenteeism",
-    "Chronically.Truant..Compulsory.Age." = "Chronic Truancy",
-    "CLASS...Pre.K.Classroom.Organization" = "Pre-K Classroom Organization",
-    "CLASS...Pre.K.Emotional.Support" = "Pre-K Emotional Support",
-    "CLASS...Pre.K.Instructional.Support" = "Pre-K Instructional Support"
+  school_points <- school_points |>
+    # adding ID for use in selecting points on map
+    mutate(id = 1:nrow(school_points))
+  
+  return(list(
+    data = data, 
+    block_long = block_long, 
+    geo_abs_joined = geo_abs_joined, 
+    dc_parks_overlay = dc_parks_overlay,
+    air_quality_by_sites_sf = air_quality_by_sites_sf,
+    elascores_geom = elascores_geom,
+    mathscores_geom = mathscores_geom,
+    pts = pts,
+    tract_areas = tract_areas,
+    school_indicators = school_indicators,
+    school_all = school_all,
+    school_scatter = school_scatter,
+    school_points = school_points,
+    area_choices = area_choices,
+    school_groups = school_groups
+    )
   )
+}
 
-  # 2.4 Theming ----
-    # theming! see the theming doc i created for more themeing options we could do
-    # https://docs.google.com/document/d/1OP1wcjPOscsBWhuMeGXRL6NeRck9Z2xCrjg9wSYaoVE/edit?usp=sharing
-    # for now, theme- default bootstrap w DME colors and edscape fonts 
-    # ibm plex sans for everything, jetbrains mono for code
-    # see rory style guide
-  dme_theme <- bs_theme(
-    version = 5,
-    preset = "brite",
-    bg = "#FFFFFF", # white
-    fg = "#0a2c39", # blue
-    primary = "#be1e2e", # red
-    secondary = "#9e9e9e", # gray
-    base_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
-    heading_font = font_google("IBM Plex Sans", wght = c(400, 500, 700)),
-    code_font = font_google("JetBrains Mono"),
-    "font-family-p" = font_google("IBM Plex Sans", wght = c(400, 700))
-  ) |>
-    # wanted the labels inside the p tags to still be montserrart
-    bs_add_rules("p { font-family: $font-family-p; } label p { font-family: inherit; }") |>
-    # text wrap in longer category names (like built enviro) don't go off the panel thingy
-    bs_add_rules(".dropdown-toggle { white-space: normal; }") |>
-    # navy title bar
-    bs_add_rules(".container-fluid > h2 { background-color: #0a2c39; color: #ffffff; padding: 18px 20px; margin: 0 -12px 16px; border-bottom: 6px solid #be1e2e; }") |>
-    # red active tab
-    bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }") |>
-    # red headings
-    bs_add_rules("h3, h4 { color: #be1e2e; }")
+
 
   
   
@@ -1562,6 +1548,8 @@ load <- function(new_data = FALSE) {
       id = "main_tabs",
       tabPanel(
         "Instruction Page",
+        actionButton("load_data", "Load in the Newest Data"),
+        textOutput("data_loading"),
         tags$p(""),
         tags$b("This dashboard can be used to explore the impact of educational factors on upward mobility across the District of Columbia. It includes aggregated disparate indicators into a unified structure across census tract, neighborhood, ward, and citywide scales. The project aims to
 illustrate variations in opportunity and offers statistical analysis tools that can be used to
@@ -1585,6 +1573,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
+                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
           
                 )
@@ -1787,7 +1776,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the left map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
-                  selectInput("area_ind", "Select Area for Left Map", choices = area_choices, width = "40%")
+                  uiOutput("select4")
                 )
               )
             ),
@@ -1847,7 +1836,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -1923,7 +1912,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 wellPanel(
                   style = "border-width: 2px; border-color: black; background-color: #f8f9fa; padding: 12px; margin-bottom: 15px;",
                   tags$p("Select a geographic area below, then expand the categorized menus in the columns underneath to choose any indicator or outcome variable for the right map.", style = "color: #555; font-size: 13px; margin-bottom: 12px;"),
-                  selectInput("area_out", "Select Area for Right Map", choices = area_choices, width = "40%")
+                  uiOutput("select3")
                 )
               )
             ),
@@ -1983,7 +1972,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -2079,8 +2068,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         fluidRow(
           column(
             width = 12,
-            selectInput("area_block", "Area", choices = area_choices),
-            selectInput("var_block", "Variable", choices = unique(block_long$variable)),
+            uiOutput("select1"),
+            uiOutput("select2"),
             leafletOutput("map_block", height = "600px"),
             textOutput("pct_block"),
             tableOutput("stats_block"),
@@ -2202,8 +2191,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      span(),
                      actionButton("page_1_next", "Next")
                    )
-                  
-                   ),
+                   
+          ),
           
           
           
@@ -2221,7 +2210,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    "Each cluster is distinct in its demographic makeup. Their summary statistics by fitted demographics and educational attainment can be observed below.",
                    br(),
                    uiOutput("cluster_details2"),
-             
+                   
                    fluidRow(
                      column(
                        width = 6,
@@ -2235,118 +2224,118 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      ),
                      h5("Section 2.1: Cluster Makeup"),
                      tags$ul(
-                     tags$li(tags$b(" Cluster 1:"), "Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
-                     tags$li(tags$b(" Cluster 2:"), "Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters."),
-                     tags$li(tags$b(" Cluster 3:"), "Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2."),
-                     tags$li(tags$b(" Cluster 4:"), "Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")),
+                       tags$li(tags$b(" Cluster 1:"), "Schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
+                       tags$li(tags$b(" Cluster 2:"), "Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters."),
+                       tags$li(tags$b(" Cluster 3:"), "Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2."),
+                       tags$li(tags$b(" Cluster 4:"), "Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")),
                      br(),
                      div(
                        style = "display: flex; justify-content: space-between; margin-top: 20px;",
                        actionButton("page_2_prev", "Prev"),
                        actionButton("page_2_next", "Next")
                      )
-                    
+                     
                    ),
-                  
                    
-      
-    ),
-    tabPanel("page_3",
-             h4("Guided School Clustering Walkthrough"),
-             h5(tags$b("Section 3: Deep Dive into Cluster 1")),
-             h6("Now, we are going to look more into each specific cluster, starting with Cluster 1."),
-             br(),
-             tags$b("Reminder:"), 
-            h6("These are schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
-            br(),
-             fluidRow(
-               tags$b("Cluster 1's Educational Attainment Variable Summary"),
-               tableOutput("cluster1_schoolsummary")
-             ),
-            
-            
-            # I am following Alice's code for the other tab
-            
-            
-            fluidRow(
-              column(
-                width = 8,
-                h5(tags$b("Section 3.1: Individual School Performance")),
-                h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
-                
-              ),
-              column(
-                width = 4,
-                actionButton("clear_school_selection_c1", "Clear School Selection")
-              )
-            ),
-            fluidRow(
-              column(
-                width = 4,
-                selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
-                
-              )
-            ),
-            fluidRow(
-              column(
-                width = 6,
-                plotly::plotlyOutput("cluster1_plot", height = "450px")
-              ),
-              column(
-                width = 6,
-                leafletOutput("cluster1_map", height = "450px")
-              )
-            ),
-            br(),
-            fluidRow(
-              column(
-                width = 8, 
-                h5(tags$b("Section 3.2: Outperforming Schools ")),
-                h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
-              )
-            ),
-            br(),
-            fluidRow(
-              column(
-                width = 4,
-                selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
-                
-              )
-            ),
-            fluidRow(
-              column(
-                width = 6,
-                leafletOutput("cluster1_outperformance_map", height = "450px")
-              ),
-              column(
-                width = 6,
-                h6("Here are the schools that are outperforming:"),
-                DT::DTOutput("cluster1_outperformers")
-              )
-            ),
-            br(),
-            h5("Section 3.3: Suggested Future Directions"),
-            h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
-            br(),
-            h6("Schools outperforming on 3 or more measures:"),
-            tableOutput("cluster1_mutlti_outperformers"),
-            
-            
-            
-            
-            
-             
-             div(
-               style = "display: flex; justify-content: space-between; margin-top: 20px;",
-               actionButton("page_3_prev", "Prev"),
-               actionButton("page_3_next", "Next")
-             )
-             
-             
-             
-             
-             )
-    )
+                   
+                   
+          ),
+          tabPanel("page_3",
+                   h4("Guided School Clustering Walkthrough"),
+                   h5(tags$b("Section 3: Deep Dive into Cluster 1")),
+                   h6("Now, we are going to look more into each specific cluster, starting with Cluster 1."),
+                   br(),
+                   tags$b("Reminder:"), 
+                   h6("These are schools with comparatively diverse racial and ethnic populations, substantial Hispanic and English learner enrollment, and lower economic disdvantage than the other clusters."),
+                   br(),
+                   fluidRow(
+                     tags$b("Cluster 1's Educational Attainment Variable Summary"),
+                     tableOutput("cluster1_schoolsummary")
+                   ),
+                   
+                   
+                   # I am following Alice's code for the other tab
+                   
+                   
+                   fluidRow(
+                     column(
+                       width = 8,
+                       h5(tags$b("Section 3.1: Individual School Performance")),
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       
+                     ),
+                     column(
+                       width = 4,
+                       actionButton("clear_school_selection_c1", "Clear School Selection")
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       plotly::plotlyOutput("cluster1_plot", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       leafletOutput("cluster1_map", height = "450px")
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 8, 
+                       h5(tags$b("Section 3.2: Outperforming Schools ")),
+                       h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       leafletOutput("cluster1_outperformance_map", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       h6("Here are the schools that are outperforming:"),
+                       DT::DTOutput("cluster1_outperformers")
+                     )
+                   ),
+                   br(),
+                   h5("Section 3.3: Suggested Future Directions"),
+                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   br(),
+                   h6("Schools outperforming on 3 or more measures:"),
+                   tableOutput("cluster1_mutlti_outperformers"),
+                   
+                   
+                   
+                   
+                   
+                   
+                   div(
+                     style = "display: flex; justify-content: space-between; margin-top: 20px;",
+                     actionButton("page_3_prev", "Prev"),
+                     actionButton("page_3_next", "Next")
+                   )
+                   
+                   
+                   
+                   
+          )
+        )
       )
     ))
   
@@ -2358,11 +2347,53 @@ platform for public reporting, equitable resource allocation, and data-driven de
   
   # 4.1 Server Function ----
   server <- function(input, output, session) {
-    print(input)
+    
+    # setting a reactive value where data reloads when a button is pressed
+    listed_data <- reactive({
+      if (input$load_data > 0) {
+      data_return <- load(new_data = TRUE)
+        } else {
+        data_return <- load(new_data = FALSE)
+        }
+      return(data_return)
+      
+    }) |>
+      bindEvent(input$load_data, ignoreNULL = FALSE)
+    
+    output$data_loading <- renderText({
+      if (!(input$load_data > 0)) {
+        old_time <- file_info(here::here("data-files", "data"))$modification_time
+        paste0("Up-to-date data were last loaded in on ", gsub("\\..*", "", old_time), ".")
+      } else if (input$load_data > 0) {
+        # ensuring that updated data are loaded in as soon as button is clicked
+        run_reactive <- listed_data()
+        old_time <- file_info(here::here("data-files", "data"))$modification_time
+        paste0("Up-to-date data were last loaded in on ", gsub("\\..*", "", old_time), ".")
+      }
+    })
+    
+    
+    output$select1 <- renderUI({
+      selectInput("area_block", "Area", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1])
+    })
+    
+    output$select2 <- renderUI({
+      selectInput("var_block", "Variable", choices = unique(listed_data()$block_long$variable), selected = unique(listed_data()$block_long$variable)[1])
+    })
+    
+    output$select3 <- renderUI({
+      selectInput("area_out", "Select Area for Right Map", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1], width = "40%")
+    })
+    
+    output$select4 <- renderUI({
+      selectInput("area_ind", "Select Area for Left Map", choices = listed_data()$area_choices, width = "40%")
+    })
+    
+    
     # 4.1.1 Reactive Filters for Maps ----
     # reactive filter for map1
     filtered1 <- reactive({
-      d <- data |> filter(variable == input$var1)
+      d <- listed_data()$data |> filter(variable == input$var1)
       if (input$area1 != "Citywide") {
         # only rows where column name matches for ward
         d <- d |> filter(neighborhood == input$area1 | ward == input$area1)
@@ -2394,7 +2425,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     })
     # same thing for filter 
     filtered2 <- reactive({
-      d <- data |> filter(variable == input$var2)
+      d <- listed_data()$data |> filter(variable == input$var2)
       if (input$area2 != "Citywide") {
         d <- d |> filter(neighborhood == input$area2 | ward == input$area2)
       }
@@ -2426,7 +2457,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
   
     # 4.1.2 Make Map Function for each Dataset ====
     make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
-      pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = data[data$variable == unique(map_data$variable), ]$estimate)
+      pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
 
       # Una, this is Alice! I realized the problem was that the second statement was supposed to be an "if else"
@@ -2451,11 +2482,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             )
           ) |>
-          addLegend(pal = pal, values = ~data[data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(data[data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(data[data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
+          addLegend(pal = pal, values = ~data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
       } else {
         # If it is a polygod shapefile, will show polygons
 
-        if (unique(map_data$variable) %in% data$variable) {
+        if (unique(map_data$variable) %in% listed_data()$data$variable) {
           m <- leaflet(map_data) |>
             leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
             addPolygons(
@@ -2473,8 +2504,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               )
             ) |>
-            addLegend(pal = pal, values = ~data[data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(data[data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(data[data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-        } else if (unique(map_data$variable) %in% block_long$variable) {
+            addLegend(pal = pal, values = ~listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
+        } else if (unique(map_data$variable) %in% listed_data()$block_long$variable) {
           m <- leaflet(map_data) |>
             leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
             addPolygons(
@@ -2492,41 +2523,41 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 )
               )
             ) |>
-            addLegend(pal = pal, values = ~block_long[block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(block_long[block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
+            addLegend(pal = pal, values = ~listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
         }
       }
 
       if (show_schools) { # if they check the school checkbox
-        school_pal <- colorNumeric(palette = "YlOrRd", domain = geo_abs_joined$estimate) # yellow color to contrast w purple
+        school_pal <- colorNumeric(palette = "YlOrRd", domain = listed_data()$geo_abs_joined$estimate) # yellow color to contrast w purple
         m <- m |>
           addCircleMarkers(
-            data = geo_abs_joined, radius = 6, color = "black", weight = 1, # circle markers instead of circle
+            data = listed_data()$geo_abs_joined, radius = 6, color = "black", weight = 1, # circle markers instead of circle
             fillColor = ~ school_pal(estimate), fillOpacity = 0.9,
             label = ~ paste0(short_name, " | ", estimate, "% chronically absent")
           ) |>
           addLegend(
-            data = geo_abs_joined, pal = school_pal, values = ~estimate,
+            data = listed_data()$geo_abs_joined, pal = school_pal, values = ~estimate,
             title = "% Chronically Absent", position = "bottomleft"
           )
       }
       if (show_parks) {
         m <- m |>
           addPolygons(
-            data = dc_parks_overlay, group = "parks", fillColor = "forestgreen", fillOpacity = 0.6, color = "darkgreen", weight = 1,
+            data = listed_data()$dc_parks_overlay, group = "parks", fillColor = "forestgreen", fillOpacity = 0.6, color = "darkgreen", weight = 1,
             label = ~ paste0(NAME)
           )
       }
       if(show_elascores) {
-        ela_pal <- colorNumeric(palette = "YlGn", domain = elascores_geom$estimate)
+        ela_pal <- colorNumeric(palette = "YlGn", domain = listed_data()$elascores_geom$estimate)
         
         m <- m |>
           addCircleMarkers(
-            data = elascores_geom, radius = 6, color = "red", weight = 1,
+            data = listed_data()$elascores_geom, radius = 6, color = "red", weight = 1,
             fillColor = ~ela_pal(estimate), fillOpacity = 0.9,
             label = ~paste0(`School Code`)
           ) |>
           addLegend(
-            data = elascores_geom, pal = ela_pal, values = ~estimate,
+            data = listed_data()$elascores_geom, pal = ela_pal, values = ~estimate,
             title = "Percent 3rd Graders Meeting/Exceeding ELA Requirements",
             position = "bottomright",
             label = ~ paste0(NAME)
@@ -2535,16 +2566,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       
       if(show_mathscores) {
-        math_pal <- colorNumeric(palette = "OrRd", domain = mathscores_geom$estimate)
+        math_pal <- colorNumeric(palette = "OrRd", domain = listed_data()$mathscores_geom$estimate)
         
         m <- m |>
           addCircleMarkers(
-            data = mathscores_geom, radius = 6, color = "red", weight = 1,
+            data = listed_data()$mathscores_geom, radius = 6, color = "red", weight = 1,
             fillColor = ~math_pal(estimate), fillOpacity = 0.9,
             label = ~paste0(`School Code`)
           ) |>
           addLegend(
-            data = mathscores_geom, pal = math_pal, values = ~estimate,
+            data = listed_data()$mathscores_geom, pal = math_pal, values = ~estimate,
             title = "Percent 8th Graders Meeting/Exceeding Math Requirements",
             position = "bottomright",
             label = ~ paste0(NAME)
@@ -2558,7 +2589,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
         m <- m |>
           addCircleMarkers(
-            data = air_quality_by_sites_sf,
+            data = listed_data()$air_quality_by_sites_sf,
             radius = 7,
             color = "black",
             weight = 1,
@@ -2585,7 +2616,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             )
           ) |>
           addLegend(
-            data = air_quality_by_sites_sf,
+            data = listed_data()$air_quality_by_sites_sf,
             pal = air_quality_pal,
             values = ~annual_aqi,
             title = "Annual AQI",
@@ -2679,7 +2710,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4.1 Indicator and Outcome Comparison Tab ====
     # indicator side- school points for the attendance and CLASS scores
     filtered_ind <- reactive({
-      d <- school_indicators |> filter(variable == input$ind_var)
+      req(input$area_ind)
+      req(input$ind_var)
+      d <- listed_data()$school_indicators |> filter(variable == input$ind_var)
       if (input$area_ind != "Citywide") {
         d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
       }
@@ -2689,7 +2722,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # outcome side- same as filtered1 but w the outcome inputs
     filtered_out <- reactive({
-      d <- data |> filter(variable == input$out_var)
+      d <- listed_data()$data |> filter(variable == input$out_var)
       if (input$area_out != "Citywide") {
         d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
       }
@@ -2722,7 +2755,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # map for the school points, make_map uses data for the colors so needed a separate one
     make_school_map <- function(map_data) {
       # colors use all schools for that variable so they stay the same when you change area
-      all_vals <- school_all$estimate[school_all$variable == unique(map_data$variable)]
+      all_vals <- listed_data()$school_all$estimate[listed_data()$school_all$variable == unique(map_data$variable)]
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = all_vals)
       suffix <- ifelse(any(map_data$percent), "%", "")
       leaflet(map_data) |>
@@ -2771,7 +2804,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4.2 Indicator & Outcome Comparison Tab - Alternative UI
     
     # defining indicator variables
-    indicator_vars <- unique(school_all$variable)
+    indicator_vars <- reactive({
+      unique(listed_data()$school_all$variable)
+    })
     
     
     point_overlay_outcome_vars <- c(
@@ -2781,6 +2816,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # left side data
     filtered_ind <- reactive({
       req(input$var_left)
+      req(input$area_ind)
       var <- input$var_left
       
       # Fallback background map if an overlay is selected - simran is changing this eventually so they can pick background map + overlay
@@ -2788,15 +2824,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
         var <- "Poverty Rate (%)"
       }
       
-      if (var %in% indicator_vars) {
-        d <- school_all |> 
+      if (var %in% indicator_vars()) {
+        d <- listed_data()$school_all |> 
           filter(variable == var)
         if (input$area_ind != "Citywide") {
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
         validate(need(nrow(d) > 0, "No schools with data for this variable in this area."))
       } else {
-        d <- data |> filter(variable == var)
+        d <- listed_data()$data |> filter(variable == var)
         if (input$area_ind != "Citywide") {
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
@@ -2816,23 +2852,29 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # right side data 
     
     filtered_out <- reactive({
-      req(input$var_right)
+      # setting area_out default value for if input$area_out has not yet been selected
+      if (is.null(input$area_out)) {
+        area_out <- listed_data()$area_choices[1]
+      } else {
+        area_out <- input$area_out
+      }
+      
       var <- input$var_right
       
       if (var %in% point_overlay_outcome_vars) {
         var <- "Poverty Rate (%)"
       }
       
-      if (var %in% indicator_vars) {
-        d <- school_all |> filter(variable == var)
-        if (input$area_out != "Citywide") {
-          d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
+      if (var %in% indicator_vars()) {
+        d <- listed_data()$school_all |> filter(variable == var)
+        if (area_out != "Citywide") {
+          d <- d |> filter(neighborhood == area_out | ward == area_out)
         }
         validate(need(nrow(d) > 0, "No schools with data for this variable in this area."))
       } else {
-        d <- data |> filter(variable == var)
-        if (input$area_out != "Citywide") {
-          d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
+        d <- listed_data()$data |> filter(variable == var)
+        if (area_out != "Citywide") {
+          d <- d |> filter(neighborhood == area_out | ward == area_out)
         }
         if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
@@ -2852,7 +2894,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     output$map_ind <- renderLeaflet({
       req(input$var_left)
       var <- input$var_left
-      if (var %in% indicator_vars) {
+      if (var %in% indicator_vars()) {
         make_school_map(filtered_ind())
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
@@ -2867,9 +2909,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # right side outputs
     
     output$map_out <- renderLeaflet({
-      req(input$var_right)
       var <- input$var_right
-      if (var %in% indicator_vars) {
+      if (var %in% indicator_vars()) {
         make_school_map(filtered_out())
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
@@ -2882,8 +2923,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # These are for background variable still! need to think about if we want summary stats for both if they select two variables on one map
     output$pct_out <- renderText({
-      req(input$var_right)
-      if (input$var_right %in% indicator_vars) return("")
+      if (input$var_right %in% indicator_vars()) return("")
       d <- filtered_out()
       if (!("summary_type" %in% names(d))) return("")
       if (unique(d$summary_type == "per capita")) {
@@ -2900,9 +2940,21 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.5 Function for Block DC Tab ====
     # function block by block for tab 2
     filtered3 <- reactive({
-      d <- block_long |> filter(variable == input$var_block)
-      if (input$area_block != "Citywide") {
-        d <- d |> filter(neighborhood == input$area_block | ward == input$area_block)
+      # setting var_block value for when one isn't yet selected
+      if (is.null(input$var_block)) {
+        var_block <- unique(listed_data()$block_long$variable)[1]
+      } else  {
+        var_block <- input$var_block
+      }
+      # setting area_block value for when one isn't yet selected
+      if (is.null(input$area_block)) {
+        area_block <- listed_data()$area_choices[1]
+      } else  {
+        area_block <- input$area_block
+      }
+      d <- listed_data()$block_long |> filter(variable == var_block)
+      if (area_block != "Citywide") {
+        d <- d |> filter(neighborhood == area_block | ward == area_block)
       }
       if (!(unique(d$variable) == "Total Population (2020)")) {
         d <- d |>
@@ -2948,7 +3000,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       restyle_colors <- reactiveVal(NULL)
       
     output$sc_tract_plot <- plotly::renderPlotly({
-      d <- data |>
+      d <- listed_data()$data |>
         st_drop_geometry() |>
         filter(variable %in% c(input$sc_tract_x, input$sc_tract_y)) |>
         select(tract = short_name, variable, estimate) |>
@@ -2987,21 +3039,23 @@ platform for public reporting, equitable resource allocation, and data-driven de
     })
 
     # tract map
-    sc_tracts <- data |>
+    sc_tracts <- reactive({
+      tracts <- listed_data()$data |>
       filter(variable == "Poverty Rate (%)") |>
       select(tract = short_name, neighborhood, ward)
-    
-    sc_tracts <- sc_tracts |>
-      # adding ID for use in selecting tracts on map
-      mutate(id = 1:nrow(sc_tracts))
+        # adding ID for use in selecting tracts on map
+      tracts <- tracts |>
+        mutate(id = 1:nrow(tracts))
+      return(tracts)
+    })
     
     output$sc_tract_map <- renderLeaflet({
-      leaflet(sc_tracts) |>
+      leaflet(sc_tracts()) |>
         leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
         addPolygons(
           color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
           label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-          layerId = sc_tracts$id
+          layerId = sc_tracts()$id
         )
     })
     
@@ -3011,7 +3065,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     observe({
       event <- input$sc_tract_map_shape_click
       
-      sel <- sc_tracts |>
+      sel <- sc_tracts() |>
         filter(id == event$id)
       
       leafletProxy("sc_tract_map") |>
@@ -3048,7 +3102,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       match_id <- as.numeric(gsub(" .*", "", clicked_id))
       clicked <- substr(clicked_id, nchar(match_id) + 2, nchar(clicked_id))
       
-      sel <- sc_tracts |> filter(tract == clicked)
+      sel <- sc_tracts() |> filter(tract == clicked)
       
       # modifying restyle_colors to include new red point
       restyle_colors_modify <- restyle_colors()
@@ -3077,7 +3131,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # initializing restyle_school_colors as a reactive value so it can be accessed and updated within reactive contexts
     restyle_school_colors <- reactiveVal(NULL)
-
+    
     # only one box at a time
     observeEvent(input$sc_shape_sector, {
       if (input$sc_shape_sector) updateCheckboxInput(session, "sc_shape_band", value = FALSE)
@@ -3088,19 +3142,19 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
-      d <- school_scatter |>
+      d <- listed_data()$school_scatter |>
         transmute(short_name,
           x = .data[[input$sc_school_x]],
           y = .data[[input$sc_school_y]]
         ) |>
         drop_na() |>
-        left_join(school_groups, by = "short_name")
+        left_join(listed_data()$school_groups, by = "short_name")
       req(nrow(d) > 0)
       
       d <- d |>
         mutate(plotly_row = 1:nrow(d)) |>
         mutate(plotly_id = paste(as.character(plotly_row), short_name))
-
+      
       # which shapes
       shape_by <- if (input$sc_shape_sector) "school_sector" else if (input$sc_shape_band) "grade_band" else NULL
       shape_list <- c("circle", "square", "diamond", "triangle-up", "triangle-down", "cross", "x", "star", "pentagon")
@@ -3109,7 +3163,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         d$group <- NA
         d$shape <- "circle"
       } else {
-        groups <- sort(unique(na.omit(school_groups[[shape_by]])))
+        groups <- sort(unique(na.omit(listed_data()$school_groups[[shape_by]])))
         d$group <- d[[shape_by]]
         d$shape <- shape_list[match(d$group, groups)]
         # no match = open circle
@@ -3126,14 +3180,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
         key = ~plotly_id, source = "sc_school",
         text = ~ paste0(
           short_name,
-          ifelse(is.na(group), "", paste0("<br>", group)),
           "<br>", input$sc_school_x, ": ", round(x, 2),
           "<br>", input$sc_school_y, ": ", round(y, 2)
         ),
-        hoverinfo = "text", showlegend = FALSE,
-        marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
+        hoverinfo = "text",
+        marker = list(color = "#8856a7", size = 9, opacity = 0.8)
       )
-
+      
       # legend, one empty trace per shape
       for (g in groups[groups %in% d$group]) {
         p <- p |>
@@ -3143,27 +3196,24 @@ platform for public reporting, equitable resource allocation, and data-driven de
             marker = list(color = "#8856a7", symbol = shape_list[match(g, groups)], size = 9)
           )
       }
-
+      
       p |>
         plotly::layout(
           xaxis = list(title = input$sc_school_x),
           yaxis = list(title = input$sc_school_y)
         ) |>
         plotly::event_register("plotly_click")
+      
     })
-    
-    school_points <- school_points |>
-      # adding ID for use in selecting points on map
-      mutate(id = 1:nrow(school_points))
 
     # school map
     output$sc_school_map <- renderLeaflet({
-      leaflet(school_points) |>
+      leaflet(listed_data()$school_points) |>
         leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
         addCircleMarkers(
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-          layerId = school_points$id
+          layerId = listed_data()$school_points$id
         )
     })
     
@@ -3177,21 +3227,21 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     if (input$school_areas == "Select by Tract") {
       leafletProxy("sc_school_map") |>
-        addPolygons(data = tract_areas,
+        addPolygons(data = listed_data()$tract_areas,
           color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
           label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-          layerId = tract_areas$tract, group = "school_areas"
+          layerId = listed_data()$tract_areas$tract, group = "school_areas"
         )
       
       observe({
         event <- input$sc_school_map_shape_click
         
-        sel_school <- school_points |>
+        sel_school <- listed_data()$school_points |>
           filter(tract == event$id)
         
         if (nrow(sel_school) > 0) {
           
-          tracts_re_add <- tract_areas |>
+          tracts_re_add <- listed_data()$tract_areas |>
             filter(tract == event$id)
         
         leafletProxy("sc_school_map") |>
@@ -3220,8 +3270,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         plotly::plotlyProxy("sc_school_plot") |>
           plotly::plotlyProxyInvoke(
-            method = "restyle",
-            list("marker.color" = list(restyle_school_colors())), list(0)
+            method = "update",
+            list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
           )
         
         sel_school_old(sel_school)
@@ -3241,7 +3291,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         observe({
           event <- input$sc_school_map_shape_click
           
-          sel_school <- school_points |>
+          sel_school <- listed_data()$school_points |>
             filter(ward == event$id)
           
           if (nrow(sel_school) > 0) {
@@ -3275,8 +3325,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             
             plotly::plotlyProxy("sc_school_plot") |>
               plotly::plotlyProxyInvoke(
-                method = "restyle",
-                list("marker.color" = list(restyle_school_colors())), list(0)
+                method = "update",
+                list(marker = list(color = restyle_school_colors(), size = 9, opacity = 0.8))
               )
             
             sel_school_old(sel_school)
@@ -3289,12 +3339,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
         observe({
           event <- input$sc_school_map_marker_click
           
-          print(event$id)
           
-          sel_school <- school_points |>
+          sel_school <- listed_data()$school_points |>
             filter(id == event$id)
           
-          print(sel_school)
           
           leafletProxy("sc_school_map") |>
             addCircleMarkers(
@@ -3333,7 +3381,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       match_id <- as.numeric(gsub(" .*", "", clicked_id))
       clicked <- substr(clicked_id, nchar(match_id) + 2, nchar(clicked_id))
       
-      sel_school <- school_points |> filter(short_name == clicked)
+      sel_school <- listed_data()$school_points |> filter(short_name == clicked)
       
       # modifying restyle_colors to include new red point
       restyle_school_colors_modify <- restyle_school_colors()
@@ -3403,10 +3451,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
         if (input$school_areas == "Select by Tract") {
           
           leafletProxy("sc_school_map") |>
-            addPolygons(data = tract_areas,
+            addPolygons(data = listed_data()$tract_areas,
                         color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
                         label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = tract_areas$tract, group = "school_areas"
+                        layerId = listed_data()$tract_areas$tract, group = "school_areas"
             )
         }
         
@@ -3421,7 +3469,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
     }) |>
-      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
+      bindEvent(input$sc_school_x, input$sc_school_y, input$clear_school_selection, ignoreInit = TRUE)
     
     # resetting graph when selection is cleared
     observe({
@@ -3430,7 +3478,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       plotly::plotlyProxy("sc_school_plot") |>
         plotly::plotlyProxyInvoke(
           method = "restyle",
-          list("marker.color" = list(restyle_school_colors())), list(0)
+          list(marker = list(color = restyle_school_colors())), list(0)
         )
     }) |>
       bindEvent(input$clear_school_selection)
@@ -3455,7 +3503,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # Shared Reactive Data  
       clusters_data <- reactive ({
-        d <- pts 
+        d <- listed_data()$pts 
         if (input$cluster_var != "All Clusters"){
           selected_cluster <- as.numeric(
             gsub("Cluster ", "", input$cluster_var)
@@ -3466,11 +3514,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
         d
       })
       
-      cluster1_data <- pts |>
+      cluster1_data <- reactive ({
+        listed_data()$pts |>
         filter(cluster == 0)
+      })
       
       # Page 1 Outputs
-    
+      
       output$cluster_details <- renderUI({
         extra_info <- switch(
           input$cluster_var,
@@ -3480,7 +3530,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             p("Predominately Black/African-American student body with relatively high economic disadvantage, the highes disability enrollemnt, and the highest overage enrollment among clusters.")),
           "Cluster 3" = tagList(
             p("Predominately Black/African-American student body with high economic disadvantage, relatively low English learn enrollment, and lower disability and overage enrollment than cluster 2.")
-           ),
+          ),
           "Cluster 4" = tagList(
             p("Schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment.")
           ),
@@ -3494,6 +3544,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
         
       })
+      
+      # Page 1 Outputs
+      
       output$clusters_map <- renderLeaflet({
         d <- clusters_data()
       
@@ -3517,7 +3570,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       })
       
       
-     # Page 2 Outputs:----
+      # Page 2 Outputs:----
       
       output$cluster_details2 <- renderUI({
         extra_info <- switch(
@@ -3553,10 +3606,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
         summary_stats_cluster(clusters_data(), school_var_clustering)
       })
       
-    # Page 3 Outputs
+      # Page 3 Outputs
       
       output$cluster1_schoolsummary <- renderTable(
-        summary_stats_cluster(cluster1_data, school_var_clustering)
+        summary_stats_cluster(cluster1_data(), school_var_clustering)
       )
       
       # COPIED FROM ALICE's CODE - INTERACTIVE PLOT + MAP 
@@ -3566,19 +3619,22 @@ platform for public reporting, equitable resource allocation, and data-driven de
       sel_col  <- "#be1e2e"
       
       # Cluster 1 schools only (cluster == 0 in the data)
-      c1_pts <- pts |> filter(cluster == 0)
+      c1_pts <- reactive({
+        listed_data()$pts |> 
+          filter(cluster == 0)
+      })
       
       
       selected_c1 <- reactiveVal(character(0))
-     
+      
       point_colors <- function(school_names, selected) {
         ifelse(school_names %in% selected, sel_col, base_col)
       }
       
-     
+      
       c1_plot_data <- reactive({
         req(input$clustering_school_y)
-        c1_pts |>
+        c1_pts() |>
           sf::st_drop_geometry() |>
           transmute(SCHOOL_NAM, y = .data[[input$clustering_school_y]]) |>
           drop_na() |>
@@ -3598,7 +3654,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           )
       }
       
-    
+      
       output$cluster1_plot <- plotly::renderPlotly({
         d <- c1_plot_data()
         
@@ -3619,9 +3675,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
       })
       
       output$cluster1_map <- renderLeaflet({
-        leaflet(c1_pts) |>
+        leaflet(c1_pts()) |>
           addProviderTiles("Stadia.StamenTonerLite") |>
-          add_c1_markers(c1_pts, character(0))
+          add_c1_markers(c1_pts(), character(0))
       })
       
       
@@ -3660,29 +3716,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
       observe({
         leafletProxy("cluster1_map") |>
           clearMarkers() |>
-          add_c1_markers(c1_pts, selected_c1())
+          add_c1_markers(c1_pts(), selected_c1())
       }) |>
         bindEvent(selected_c1(), ignoreInit = TRUE)
       
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-    
-    # OUTPERFORMANCE SIDE BY SIDE: TABLE AND MAP ----
+      # OUTPERFORMANCE SIDE BY SIDE: TABLE AND MAP ----
       
       lower_score_better <- c(
         "Chronically.Absent..K.12.",
@@ -3692,12 +3730,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
       highlight_col <- "#8856a7"
       normal_col    <- "#bdbdbd"
       
-    
+      
       c1_outperformance_data <- reactive({
         req(input$clustering_school_y)
         v <- input$clustering_school_y
         
-        d <- pts |>
+        d <- listed_data()$pts |>
           filter(cluster == 0) |>
           mutate(value = .data[[v]]) |>
           filter(!is.na(value))
@@ -3759,7 +3797,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         map
       }   
       
- 
+      
       output$cluster1_outperformance_map <- renderLeaflet({
         d <- isolate(c1_outperformance_data())
         
@@ -3767,7 +3805,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           addProviderTiles("Stadia.StamenTonerLite") |>
           draw_c1_outperformance_map(d, isolate(input$clustering_school_y), isolate(selected_schools()))
       })
-
+      
       observe({
         leafletProxy("cluster1_outperformance_map") |>
           draw_c1_outperformance_map(
@@ -3780,7 +3818,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       # adding a list of the school names that outperform
       
-    
+      
       
       c1_outperformance_table <- reactive({
         v <- input$clustering_school_y
@@ -3801,50 +3839,33 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ) |>
           DT::formatRound(columns = 2, digits = 2)
       })
-          
-        table_proxy <- DT::dataTableProxy("cluster1_outperformers")
       
+      table_proxy <- DT::dataTableProxy("cluster1_outperformers")
+      
+      
+      observeEvent(input$cluster1_outperformance_map_marker_click, {
+        toggle_school(input$cluster1_outperformance_map_marker_click$id)
+      })
+      
+      
+      observeEvent(input$cluster1_outperformers_rows_selected, ignoreNULL = FALSE, ignoreInit = TRUE, {
+        tbl  <- c1_outperformance_table()
+        rows <- input$cluster1_outperformers_rows_selected
+        rows <- rows[rows <= nrow(tbl)]          # guard against stale row numbers
+        cur  <- selected_schools()
         
-        observeEvent(input$cluster1_outperformance_map_marker_click, {
-          toggle_school(input$cluster1_outperformance_map_marker_click$id)
-        })
-        
-
-        observeEvent(input$cluster1_outperformers_rows_selected, ignoreNULL = FALSE, ignoreInit = TRUE, {
-          tbl  <- c1_outperformance_table()
-          rows <- input$cluster1_outperformers_rows_selected
-          rows <- rows[rows <= nrow(tbl)]          # guard against stale row numbers
-          cur  <- selected_schools()
-          
-          new <- union(setdiff(cur, tbl$School), tbl$School[rows])
-          if (!setequal(new, cur)) selected_schools(new)
-        })
-        
-        observeEvent(selected_schools(), ignoreInit = TRUE, {
-          rows <- which(c1_outperformance_table()$School %in% selected_schools())
-          DT::selectRows(table_proxy, if (length(rows) == 0) NULL else rows)
-        })
-        
-        
-        observeEvent(input$clear_outperformers_selection, selected_schools(character(0)))
-        observeEvent(input$clustering_school_y, selected_schools(character(0)), ignoreInit = TRUE)
+        new <- union(setdiff(cur, tbl$School), tbl$School[rows])
+        if (!setequal(new, cur)) selected_schools(new)
+      })
+      
+      observeEvent(selected_schools(), ignoreInit = TRUE, {
+        rows <- which(c1_outperformance_table()$School %in% selected_schools())
+        DT::selectRows(table_proxy, if (length(rows) == 0) NULL else rows)
+      })
       
       
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
+      observeEvent(input$clear_outperformers_selection, selected_schools(character(0)))
+      observeEvent(input$clustering_school_y, selected_schools(character(0)), ignoreInit = TRUE)
       
       
       
@@ -3855,10 +3876,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
       c1_multi_data <- reactive({
         vars <- unname(school_var_clustering)
         
-        d <- pts |>
+        d <- listed_data()$pts |>
           filter(cluster == 0) |>
           sf::st_drop_geometry()
-       
+        
         flags <- sapply(vars, function(v) {
           x   <- d[[v]]
           avg <- mean(x, na.rm = TRUE)
@@ -3887,7 +3908,3 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 5.1 Run App ----
   # this is what runs shiny app
   shinyApp(ui = ui, server = server)
-}
-
-# una is it cool if we include this? to call load function 
-load(new_data = FALSE)
