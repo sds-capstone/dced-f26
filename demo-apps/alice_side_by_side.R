@@ -1562,7 +1562,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             tags$h3("Tract-Level Data:"),
             wellPanel(
               style = "border-width: 2px; border-color: black; background-color: white",
-              tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections"),
+              tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections:"),
               tags$p(""),
               wellPanel(
                 style = "border-width: 3px; border-color: #194d4d; background-color: white",
@@ -1580,7 +1580,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               ),
               wellPanel(
                 style = "border-width: 3px; border-color: #0a3308; background-color: white",
-                tags$b("American Community Survey (ACS)"),
+                tags$b("American Community Survey (ACS):"),
                 tags$ul(
                   tags$li("Percent Foreign-Born"),
                   tags$li("Percent White Only"),
@@ -1598,7 +1598,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               ),
               wellPanel(
                 style = "border-width: 3px; border-color: #401155; background-color: white",
-                tags$b("Built Environment Indicators (ACS)"),
+                tags$b("Built Environment Indicators (ACS):"),
                 tags$p(""),
                 tags$i("Access to School"),
                 tags$ul(
@@ -1734,12 +1734,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
             ),
             wellPanel(
               style = "border-width: 2px; border-color: #0a3308; background-color: white",
-              tags$b("School Profiles DC"),
+              tags$b("School Profiles DC:"),
               tags$ul(
                 tags$li("Percent In-Boundary Students")
               )
             ),
-                tags$b("Block Level Data"),
+                tags$b("Block Level Data:"),
                 wellPanel(
                   style = "border-width: 2px; border-color: #7a4b00; background-color: white",
                   tags$b("2020 Census Data:"),
