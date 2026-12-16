@@ -2368,7 +2368,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    fluidRow(
                      column(
                        width = 4,
-                       selectInput("clustering_school_y_c2", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       selectInput("clustering_school_y_c2", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "CLASS PreK Classroom Organization")
                        
                      )
                    ),
@@ -2457,7 +2457,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    fluidRow(
                      column(
                        width = 4,
-                       selectInput("clustering_school_y_c3", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       selectInput("clustering_school_y_c3", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "CLASS...Pre.K.Classroom.Organization")
                        
                      )
                    ),
@@ -2483,7 +2483,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    fluidRow(
                      column(
                        width = 4,
-                       selectInput("clustering_school_y_c3", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       selectInput("clustering_school_y_c3", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "CLASS...Pre.K.Classroom.Organization")
                        
                      )
                    ),
@@ -2510,6 +2510,93 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      style = "display: flex; justify-content: space-between; margin-top: 20px;",
                      actionButton("page_5_prev", "Prev"),
                      actionButton("page_5_next", "Next")
+                   )
+                   
+          ),
+          
+          # page 6 ----
+          
+          tabPanel("page_6",
+                   h4("Guided School Clustering Walkthrough"),
+                   h5(tags$b("Section 6: Deep Dive into Cluster 4")),
+                   h6("Let's look closer at Cluster 4."),
+                   br(),
+                   tags$b("Reminder:"), 
+                   h6("These are schools with the highest percentage of Black/African-American enrollment, highest average of economic disadvanage, alongside comparatively low Hispanic, White, and English learner enrollment."),
+                   br(),
+                   fluidRow(
+                     tags$b("Cluster 4's Educational Attainment Variable Summary"),
+                     tableOutput("cluster4_schoolsummary")
+                   ),
+                   
+                   
+                   fluidRow(
+                     column(
+                       width = 8,
+                       h5(tags$b("Section 6.1: Individual School Performance")),
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       
+                     ),
+                     column(
+                       width = 4,
+                       actionButton("clear_school_selection_c4", "Clear School Selection")
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y_c4", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       plotly::plotlyOutput("cluster4_plot", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       leafletOutput("cluster4_map", height = "450px")
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 8, 
+                       h5(tags$b("Section 6.2: Outperforming Schools ")),
+                       h6("We can see that specific schools are outperforming others with demographic likeness in terms of education attainment. To look closer and identify these schools, we want to map the schools with a greater score than the average for the cluster. Please select an educational attainment variable below to observe below."),
+                     )
+                   ),
+                   br(),
+                   fluidRow(
+                     column(
+                       width = 4,
+                       selectInput("clustering_school_y_c4", label = "Educational Attainment Variable:", choices = school_var_clustering, selected = "Chronic Absenteeism Rates by School")
+                       
+                     )
+                   ),
+                   fluidRow(
+                     column(
+                       width = 6,
+                       leafletOutput("cluster4_outperformance_map", height = "450px")
+                     ),
+                     column(
+                       width = 6,
+                       h6("Here are the schools that are outperforming:"),
+                       DT::DTOutput("cluster4_outperformers")
+                     )
+                   ),
+                   br(),
+                   h5(tags$b("Section 6.3: Suggested Future Directions")),
+                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   br(),
+                   h6("Schools outperforming on 3 or more measures:"),
+                   tableOutput("cluster4_mutlti_outperformers"),
+                   
+                   
+                   div(
+                     style = "display: flex; justify-content: space-between; margin-top: 20px;",
+                     actionButton("page_6_prev", "Prev")
                    )
                    
           )
@@ -3688,6 +3775,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     observeEvent(input$page_4_prev, switch_page(3))
     observeEvent(input$page_4_next, switch_page(5))
     observeEvent(input$page_5_prev, switch_page(4))
+    observeEvent(input$page_5_next, switch_page(6))
+    observeEvent(input$page_6_prev, switch_page(5))
   
     
     # Shared Reactive Data  
@@ -4688,7 +4777,290 @@ platform for public reporting, equitable resource allocation, and data-driven de
           arrange(desc(`Measures Outperforming:`), School)
       })
       
-         
+    # page 6 ----
+      
+      
+      output$cluster4_schoolsummary <- renderTable(
+        summary_stats_cluster(cluster4_data(), school_var_clustering)
+      )
+      
+      # COPIED FROM ALICE's CODE - INTERACTIVE PLOT + MAP 
+      
+      
+      
+      # Cluster 1 schools only (cluster == 0 in the data)
+      c4_pts <- reactive({
+        listed_data()$pts |> 
+          filter(cluster == 3)
+      })
+      
+      
+      selected_c4 <- reactiveVal(character(0))
+      
+      
+      c4_plot_data <- reactive({
+        req(input$clustering_school_y_c4)
+        c4_pts() |>
+          sf::st_drop_geometry() |>
+          transmute(SCHOOL_NAM, y = .data[[input$clustering_school_y_c4]]) |>
+          drop_na() |>
+          arrange(desc(y))
+      })
+      
+      
+      add_c4_markers <- function(map, d, selected) {
+        map |>
+          addCircleMarkers(
+            data = d,
+            radius = 5, color = "white", weight = 1,
+            fillColor = point_colors(d$SCHOOL_NAM, selected),
+            fillOpacity = 0.8,
+            label = ~ paste0("School: ", SCHOOL_NAM, " | Cluster: ", cluster + 1),
+            layerId = ~SCHOOL_NAM
+          )
+      }
+      
+      
+      output$cluster4_plot <- plotly::renderPlotly({
+        d <- c4_plot_data()
+        
+        plotly::plot_ly(
+          d, x = ~SCHOOL_NAM, y = ~y, type = "scatter",mode = "markers",
+          key = ~SCHOOL_NAM, source = "c4_school",
+          hovertext = ~ paste0(SCHOOL_NAM, "<br>", var_label(input$clustering_school_y_c4), ": ", round(y, 2)),
+          hoverinfo = "text",
+          marker = list(color = point_colors(d$SCHOOL_NAM, isolate(selected_c4())),
+                        opacity = 0.8)
+        ) |>
+          plotly::layout(
+            xaxis = list(title = "School", showticklabels = FALSE,
+                         categoryorder = "array", categoryarray = d$SCHOOL_NAM),
+            yaxis = list(title = var_label(input$clustering_school_y_c4))
+          ) |>
+          plotly::event_register("plotly_click")
+      })
+      
+      output$cluster4_map <- renderLeaflet({
+        leaflet(c4_pts()) |>
+          addProviderTiles("Stadia.StamenTonerLite") |>
+          add_c4_markers(c4_pts(), character(0))
+      })
+      
+      
+      toggle_c4 <- function(nm) {
+        cur <- selected_c4()
+        selected_c4(if (nm %in% cur) setdiff(cur, nm) else c(cur, nm))
+      }
+      
+      observeEvent(
+        plotly::event_data("plotly_click", source = "c4_school", priority = "event"), {
+          clicked <- plotly::event_data("plotly_click", source = "c4_school",
+                                        priority = "event")$key
+          toggle_c4(clicked)
+        })
+      
+      observeEvent(input$cluster4_map_marker_click, {
+        toggle_c4(input$cluster4_map_marker_click$id)
+      })
+      
+      observeEvent(input$clear_school_selection_c4, {
+        selected_c4(character(0))
+      })
+      
+      
+      observe({
+        d <- c4_plot_data()
+        plotly::plotlyProxy("cluster4_plot") |>
+          plotly::plotlyProxyInvoke(
+            method = "update",
+            list(marker = list(color = point_colors(d$SCHOOL_NAM, selected_c4()),
+                               opacity = 0.8))
+          )
+      }) |>
+        bindEvent(selected_c4(), ignoreInit = TRUE)
+      
+      observe({
+        leafletProxy("cluster4_map") |>
+          clearMarkers() |>
+          add_c4_markers(c4_pts(), selected_c4())
+      }) |>
+        bindEvent(selected_c4(), ignoreInit = TRUE)
+      
+      # OUTPERFORMANCE SIDE BY SIDE: TABLE AND MAP ---
+      
+      
+      c4_outperformance_data <- reactive({
+        req(input$clustering_school_y_c4)
+        v <- input$clustering_school_y_c4
+        
+        d <- listed_data()$pts |>
+          filter(cluster == 3) |>
+          mutate(value = .data[[v]]) |>
+          filter(!is.na(value))
+        
+        avg <- mean(d$value)
+        
+        d |>
+          mutate(
+            avg    = avg,
+            better = if (v %in% lower_score_better) value < avg else value > avg
+          )
+      })   
+      
+      selected_schools_c4 <- reactiveVal(character(0))
+      
+      toggle_outperformer_c4 <- function(nm) {
+        cur <- selected_schools_c4()
+        selected_schools_c4(if(nm %in% cur) setdiff(cur, nm) else c(cur, nm))
+      }
+      
+      draw_c4_outperformance_map <- function(map, d, v, sel_names = character(0)) {
+        map <- map |>
+          clearMarkers() |>
+          clearControls() |>
+          addCircleMarkers(
+            data = d,
+            radius      = ~ ifelse(better, 7, 4),
+            color       = "white", weight = 1,
+            fillColor   = ~ ifelse(better, highlight_col, normal_col),
+            fillOpacity = ~ ifelse(better, 0.9, 0.6),
+            label = ~ paste0(
+              SCHOOL_NAM, " | ", var_label(v), ": ", round(value, 2),
+              " (avg: ", round(avg, 2), ")"
+            ),
+            layerId = ~SCHOOL_NAM
+          ) |>
+          addLegend(
+            position = "bottomright",
+            colors   = c(highlight_col, normal_col),
+            labels   = c(paste0("Better than average (", sum(d$better), ")"),
+                         paste0("Not better (", sum(!d$better), ")")),
+            title    = gsub("\n", "<br>", stringr::str_wrap(var_label(v), 28)),
+            opacity  = 0.9
+          )
+        
+        sel <- d |>
+          filter(SCHOOL_NAM %in% sel_names)
+        if (nrow(sel) > 0){
+          map <- map |>
+            addCircleMarkers(
+              data = sel,
+              radius = 12,
+              color = "#be1e2e",
+              weight = 3,
+              fill = FALSE,
+              options = pathOptions(interactive = FALSE)
+            )
+        }
+        map
+      }   
+      
+      
+      output$cluster4_outperformance_map <- renderLeaflet({
+        d <- isolate(c4_outperformance_data())
+        
+        leaflet() |>
+          addProviderTiles("Stadia.StamenTonerLite") |>
+          draw_c4_outperformance_map(d, isolate(input$clustering_school_y_c4), isolate(selected_schools_c4()))
+      })
+      
+      observe({
+        leafletProxy("cluster4_outperformance_map") |>
+          draw_c4_outperformance_map(
+            c4_outperformance_data(), 
+            input$clustering_school_y_c4,
+            selected_schools_c4())
+      }) |>
+        bindEvent(input$clustering_school_y_c4, selected_schools_c4(), ignoreInit = TRUE)
+      
+      
+      # adding a list of the school names that outperform ----
+      
+      
+      
+      c4_outperformance_table <- reactive({
+        v <- input$clustering_school_y_c4
+        c4_outperformance_data() |>
+          sf::st_drop_geometry() |>
+          filter(better) |>
+          arrange(if (v %in% lower_score_better) value else desc(value)) |>
+          transmute(School = SCHOOL_NAM, !!var_label(v) := value)
+      })
+      
+      
+      output$cluster4_outperformers <- DT::renderDT({
+        DT::datatable(
+          c4_outperformance_table(),
+          selection = "multiple",
+          rownames  = FALSE,
+          options   = list(pageLength = 10)
+        ) |>
+          DT::formatRound(columns = 2, digits = 2)
+      })
+      
+      table_proxy_c4 <- DT::dataTableProxy("cluster4_outperformers")
+      
+      
+      observeEvent(input$cluster4_outperformance_map_marker_click, {
+        toggle_outperformer_c4(input$cluster4_outperformance_map_marker_click$id)
+      })
+      
+      
+      observeEvent(input$cluster4_outperformers_rows_selected, ignoreNULL = FALSE, ignoreInit = TRUE, {
+        tbl  <- c4_outperformance_table()
+        rows <- input$cluster4_outperformers_rows_selected
+        rows <- rows[rows <= nrow(tbl)]         
+        cur  <- selected_schools_c4()
+        
+        new <- union(setdiff(cur, tbl$School), tbl$School[rows])
+        if (!setequal(new, cur)) selected_schools_c4(new)
+      })
+      
+      observeEvent(selected_schools_c4(), ignoreInit = TRUE, {
+        rows <- which(c4_outperformance_table()$School %in% selected_schools_c4())
+        DT::selectRows(table_proxy_c4, if (length(rows) == 0) NULL else rows)
+      })
+      
+      
+      observeEvent(input$clear_outperformers_selection_c4, selected_schools_c4(character(0)))
+      observeEvent(input$clustering_school_y_c4, selected_schools_c4(character(0)), ignoreInit = TRUE)
+      
+      
+      
+      # adding table that contains all the schools outperforming by 3 or more measures
+      
+      # minimum number of measures a school must beat the average on
+      min_measures <- 3
+      
+      c4_multi_data <- reactive({
+        vars <- unname(school_var_clustering)
+        
+        d <- listed_data()$pts |>
+          filter(cluster == 3) |>
+          sf::st_drop_geometry()
+        
+        flags <- sapply(vars, function(v) {
+          x   <- d[[v]]
+          avg <- mean(x, na.rm = TRUE)
+          if (v %in% lower_score_better) x < avg else x > avg
+        })
+        colnames(flags) <- vars
+        
+        d |>
+          transmute(
+            School = SCHOOL_NAM,
+            `Measures Outperforming:` = as.integer(rowSums(flags, na.rm = TRUE)),
+            `Which Measures:` = apply(flags, 1, function(r) {
+              paste(var_label(vars[which(r)]), collapse = "; ")
+            })
+          )
+      })
+      
+      output$cluster4_mutlti_outperformers <- renderTable({
+        c4_multi_data() |>
+          filter(`Measures Outperforming:` >= min_measures) |>
+          arrange(desc(`Measures Outperforming:`), School)
+      })
   }
 
     # 5.1 Run App ----
