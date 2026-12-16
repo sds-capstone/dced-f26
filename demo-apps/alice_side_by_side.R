@@ -3750,9 +3750,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
           )
       })   
       
-      selected_schools <- reactiveVal(NULL)
+      selected_schools <- reactiveVal(character(0))
       
-      toggle_school <- function(nm) {
+      toggle_outperformer <- function(nm) {
         cur <- selected_schools()
         selected_schools(if(nm %in% cur) setdiff(cur, nm) else c(cur, nm))
       }
@@ -3817,7 +3817,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         bindEvent(input$clustering_school_y, selected_schools(), ignoreInit = TRUE)
       
       
-      # adding a list of the school names that outperform
+      # adding a list of the school names that outperform ----
       
       
       
@@ -3845,7 +3845,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       
       observeEvent(input$cluster1_outperformance_map_marker_click, {
-        toggle_school(input$cluster1_outperformance_map_marker_click$id)
+        toggle_outperformer(input$cluster1_outperformance_map_marker_click$id)
       })
       
       
@@ -3871,6 +3871,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       
       # adding table that contains all the schools outperforming by 3 or more measures
+      
       # minimum number of measures a school must beat the average on
       min_measures <- 3
       
