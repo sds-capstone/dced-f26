@@ -480,28 +480,7 @@ load <- function(new_data) {
     # student commute patterns by ward
     commute_ward <- read.csv(here::here("data-files", "commute_patterns_ward.csv"))
 
-    # point data for school absentee checkbox (below in absenteeism chunk)
-    
-    
     # 2.2.8 Absenteeism and Attendance Data
-    # Loading in the absenteeism by school data
-    absentee <- read.csv(here::here("data-files", "absenteeism_ds.csv"))
-
-    ## Cleaning absenteeism data
-    # Change column names (col 4 to match shapefile name)
-    names(absentee)[1] <- "year"
-    names(absentee)[4] <- "SCHOOL_ID"
-    names(absentee)[6] <- "percent_abs"
-    # Filter school year to 2024-25
-    # Remove percent sign from percent_abs and make it a numeric variable
-    abs_clean <-
-      absentee |>
-      filter(year == "2024-25") |>
-      mutate(
-        percent_abs = as.numeric(sub("%", "", percent_abs)),
-        SCHOOL_ID = as.integer(SCHOOL_ID)
-      )
-
     # ALICE! come back and fix THIS part! … qwerty123 ... LINE 294!
     # now this is DIFFERENT absenteeism... OSSE !!!
     # this is NOT PERCENT LIKE CHECKBOX, this is METRIC SCORE
