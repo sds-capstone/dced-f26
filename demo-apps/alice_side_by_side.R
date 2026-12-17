@@ -1,4 +1,4 @@
-# run in console -- shiny::runApp("demo-apps/alice_side_by_side.R")
+# run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
 
 # 1. Packages ----
 
@@ -1849,7 +1849,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       nav_item(radioButtons(
                         label = "", inputId = "var_left", selected = character(0),
                         choices = c(
-                          "Chronic Absenteeism Rates by School",
                           "2024 Air Quality Monitoring Sites",
                           "Parks and Recreation Locations"
                         ),
@@ -1985,7 +1984,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       nav_item(radioButtons(
                         label = "", inputId = "var_right", selected = character(0),
                         choices = c(
-                          "Chronic Absenteeism Rates by School",
                           "2024 Air Quality Monitoring Sites",
                           "Parks and Recreation Locations"
                         ),
