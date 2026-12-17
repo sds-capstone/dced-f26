@@ -3808,6 +3808,30 @@ platform for public reporting, equitable resource allocation, and data-driven de
       ) |>
         plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
     })
+
+    # school matrix, one trace per sector
+    output$spm_school_plot <- plotly::renderPlotly({
+      req(input$spm_school_n)
+      vars <- c(input$spm_school_1, input$spm_school_2, input$spm_school_3, input$spm_school_4)[1:as.numeric(input$spm_school_n)]
+      req(all(vars != ""))
+      d <- listed_data()$school_scatter |>
+        left_join(listed_data()$school_groups, by = "short_name") |>
+        filter(!is.na(school_sector))
+      p <- plotly::plot_ly()
+      for (s in sort(unique(d$school_sector))) {
+        ds <- filter(d, school_sector == s)
+        p <- p |>
+          plotly::add_trace(
+            type = "splom", name = s,
+            dimensions = lapply(vars, function(v) list(label = wrap2(v), values = ds[[v]])),
+            text = ds$short_name,
+            marker = list(size = 6),
+            showupperhalf = FALSE, diagonal = list(visible = FALSE)
+          )
+      }
+      p |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
     
     # 4.1.7 Mockup Clusters Tab ----
     
