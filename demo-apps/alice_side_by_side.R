@@ -2171,7 +2171,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           plotly::plotlyOutput("spm_tract_plot", height = "650px")
         ),
-        h4("Scatterplot Matrices by School")
+        h4("Scatterplot Matrices by School"),
+        radioButtons("spm_school_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE)
       ),
       # Adding Clustering Tab ----
       
