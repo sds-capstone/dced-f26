@@ -2156,7 +2156,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             leafletOutput("sc_school_map", height = "450px")
           )
-        )
+        ),
+        # section 3 - scatterplot matrices
+        p("Scatterplot matrices show the pairwise relationships across multiple numeric relationships at once. It's a grid with every two-variable scatterplot so people can look at patterns between relationships that they see. It matters for our project because it can allow the district to look for outliers, multi-collinearilty, skews, clusters, and the general patterns and correlations they see between multiple variables at once.")
       ),
       # Adding Clustering Tab ----
       
