@@ -2046,7 +2046,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           column(
             width = 6,
-            #checkboxInput("show_schools_out", "% of Students Chronically Absent by School", value = FALSE),
             #checkboxInput("show_air_quality_out", "2024 Air Quality Monitoring Sites", value = FALSE),
             #checkboxInput("show_parks_out", "Parks and Recreation Locations", value = FALSE),
             leafletOutput("map_out", height = "500px"),
