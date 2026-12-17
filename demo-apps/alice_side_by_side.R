@@ -271,7 +271,8 @@ prep_geom <- function(x, id_col, var_name) {
 load <- function(new_data) {
   # 2.1 Local Data ====
   if (new_data == FALSE) {
-    data <- readRDS(here::here("data-files", "data"))
+    data <- readRDS(here::here("data-files", "data")) |>
+      filter(variable != "% of Students Chronically Absent, 24-25")
     block_long <- readRDS(here::here("data-files", "block_long"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
