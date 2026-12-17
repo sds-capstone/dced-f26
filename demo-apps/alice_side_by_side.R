@@ -267,8 +267,6 @@ prep_geom <- function(x, id_col, var_name) {
     select(variable, estimate, SCHOOL_ID, geometry)
 }
 
-geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
-
 # 2. Loading Function ----
 load <- function(new_data) {
   # 2.1 Local Data ====
@@ -1476,7 +1474,6 @@ load <- function(new_data) {
   return(list(
     data = data, 
     block_long = block_long, 
-    geo_abs_joined = geo_abs_joined, 
     dc_parks_overlay = dc_parks_overlay,
     air_quality_by_sites_sf = air_quality_by_sites_sf,
     elascores_geom = elascores_geom,
