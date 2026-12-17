@@ -1,4 +1,4 @@
-# run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
+# run in console -- shiny::runApp("demo-apps/alice_side_by_side.R")
 
 # 1. Packages ----
 
@@ -3773,6 +3773,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
       cut <- spaces[which.min(abs(spaces - nchar(x) / 2))]
       paste0(substr(x, 1, cut - 1), "<br>", substr(x, cut + 1, nchar(x)))
     }
+
+    # room for two-line x labels
+    ax <- list(automargin = TRUE, title = list(standoff = 10))
     
     # 4.1.7 Mockup Clusters Tab ----
     
