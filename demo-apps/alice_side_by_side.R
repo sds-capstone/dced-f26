@@ -2749,7 +2749,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     })
   
     # 4.1.2 Make Map Function for each Dataset ====
-    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
 
@@ -2820,19 +2820,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
 
-      if (show_schools) { # if they check the school checkbox
-        school_pal <- colorNumeric(palette = "YlOrRd", domain = listed_data()$geo_abs_joined$estimate) # yellow color to contrast w purple
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$geo_abs_joined, radius = 6, color = "black", weight = 1, # circle markers instead of circle
-            fillColor = ~ school_pal(estimate), fillOpacity = 0.9,
-            label = ~ paste0(short_name, " | ", estimate, "% chronically absent")
-          ) |>
-          addLegend(
-            data = listed_data()$geo_abs_joined, pal = school_pal, values = ~estimate,
-            title = "% Chronically Absent", position = "bottomleft"
-          )
-      }
       if (show_parks) {
         m <- m |>
           addPolygons(
@@ -2954,10 +2941,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
     # two maps output
     output$map1 <- renderLeaflet({
-      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_schools = input$show_schools1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
+      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
     })
     output$map2 <- renderLeaflet({
-      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_schools = input$show_schools2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
+      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
     })
 
     # two summary stats output
@@ -3074,7 +3061,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # outcome outputs
     output$map_out <- renderLeaflet({
-      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_schools = input$show_schools_out, show_parks = input$show_parks_out)
+      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_parks = input$show_parks_out)
     })
     output$stats_out <- renderTable({
       make_stats(filtered_out())
@@ -3192,7 +3179,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        make_map(filtered_ind(), show_air_quality = is_air, show_parks = is_parks)
       }
     })
     
@@ -3208,7 +3195,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        make_map(filtered_out(), show_air_quality = is_air, show_parks = is_parks)
       }
     })
     output$stats_out <- renderTable({ make_stats(filtered_out()) })
