@@ -3766,6 +3766,13 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
     }) |>
       bindEvent(input$clear_school_selection)
+
+    # splits a label onto two lines
+    wrap2 <- function(x) {
+      spaces <- gregexpr(" ", x)[[1]]
+      cut <- spaces[which.min(abs(spaces - nchar(x) / 2))]
+      paste0(substr(x, 1, cut - 1), "<br>", substr(x, cut + 1, nchar(x)))
+    }
     
     # 4.1.7 Mockup Clusters Tab ----
     
