@@ -2160,7 +2160,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
         # section 3 - scatterplot matrices
         p("Scatterplot matrices show the pairwise relationships across multiple numeric relationships at once. It's a grid with every two-variable scatterplot so people can look at patterns between relationships that they see. It matters for our project because it can allow the district to look for outliers, multi-collinearilty, skews, clusters, and the general patterns and correlations they see between multiple variables at once."),
         h4("Scatterplot Matrices by Tract"),
-        radioButtons("spm_tract_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE)
+        radioButtons("spm_tract_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
+        conditionalPanel(
+          "input.spm_tract_n",
+          fluidRow(
+            column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars))),
+            column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars))),
+            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars)))
+          )
+        )
       ),
       # Adding Clustering Tab ----
       
