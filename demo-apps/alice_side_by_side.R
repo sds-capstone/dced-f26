@@ -754,19 +754,6 @@ load <- function(new_data) {
     employment_sf <- dc_tracts |>
       left_join(employment, by = "TRACTCE")
 
-    # joining with neighborhood and ward
-    neighborhood_join_abs <- neighborhood_polygons |>
-      rename(neighborhood = NEIGHBORHOOD) |>
-      st_transform(st_crs(geo_abs_joined))
-
-    ward_join_abs <- st_transform(wards_projected, st_crs(geo_abs_joined))
-    
-
-    geo_abs_joined <- geo_abs_joined |>
-      st_join(neighborhood_join_abs, join = st_within) |>
-      st_join(ward_join_abs, join = st_within) |>
-      rename(neighborhood = neighborhood.x, ward = ward.x) |>
-      select(variable, estimate, short_name, neighborhood, ward, geometry)
     
 
   # 2.2.8 Air Quality Data ====
@@ -1187,7 +1174,7 @@ load <- function(new_data) {
     
     
     # 2.2.16 Binding and Joining all Data ====
-    data <- rbind(data, crime_tracts, geo_abs_joined, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
+    data <- rbind(data, crime_tracts, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
 
 
     # denoting which variables are percents vs. not, and which should have a dollar sign before them
