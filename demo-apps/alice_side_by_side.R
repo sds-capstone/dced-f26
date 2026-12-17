@@ -1724,7 +1724,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 tags$b("Point and Polygon Data:"),
                 tags$p(""),
                 tags$ul(
-                  tags$li("% of Students Chronically Absent by School"),
                   tags$li("2024 Air Quality Monitoring Sites"),
                   tags$li("Parks and Recreation Locations")
                 )
