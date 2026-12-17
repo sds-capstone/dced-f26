@@ -2180,7 +2180,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             column(3, selectInput("spm_school_2", "Variable 2", choices = c("", school_scatter_vars))),
             column(3, selectInput("spm_school_3", "Variable 3", choices = c("", school_scatter_vars))),
             column(3, conditionalPanel("input.spm_school_n == 4", selectInput("spm_school_4", "Variable 4", choices = c("", school_scatter_vars))))
-          )
+          ),
+          plotly::plotlyOutput("spm_school_plot", height = "650px")
         )
       ),
       # Adding Clustering Tab ----
