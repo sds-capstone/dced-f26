@@ -3776,6 +3776,26 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # room for two-line x labels
     ax <- list(automargin = TRUE, title = list(standoff = 10))
+
+    # tract matrix
+    output$spm_tract_plot <- plotly::renderPlotly({
+      req(input$spm_tract_n)
+      vars <- c(input$spm_tract_1, input$spm_tract_2, input$spm_tract_3, input$spm_tract_4)[1:as.numeric(input$spm_tract_n)]
+      req(all(vars != ""))
+      d <- listed_data()$data |>
+        st_drop_geometry() |>
+        filter(variable %in% vars) |>
+        select(short_name, variable, estimate) |>
+        pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
+      plotly::plot_ly(
+        type = "splom",
+        dimensions = lapply(vars, function(v) list(label = wrap2(v), values = d[[v]])),
+        text = d$short_name,
+        marker = list(color = "#8856a7", size = 6),
+        showupperhalf = FALSE, diagonal = list(visible = FALSE)
+      ) |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
     
     # 4.1.7 Mockup Clusters Tab ----
     
