@@ -2166,8 +2166,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
           fluidRow(
             column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars))),
             column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars))),
-            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars)))
-          )
+            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars))),
+            column(3, conditionalPanel("input.spm_tract_n == 4", selectInput("spm_tract_4", "Variable 4", choices = c("", tract_scatter_vars))))
+          ),
+          plotly::plotlyOutput("spm_tract_plot", height = "650px")
         )
       ),
       # Adding Clustering Tab ----
