@@ -1,5 +1,6 @@
 # run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
 
+# RUN python_setup.R before running the code now to connect your python environment to R so that we can load my python source code - ayla
 # 1. Packages ----
 
 library(shiny)
@@ -12,8 +13,20 @@ library(arcgislayers)
 library(readxl)
 library(bslib)
 library(fs)
+library(reticulate)
 
-# setting names for clustering variables etc.
+
+# Connect to project-specific Python environment
+use_virtualenv(
+  ".venv",
+  required = TRUE
+)
+
+# Load clustering functions
+source_python(
+  "data-files/clustering_function.py"
+)
+
 
 demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
                                "Asian.Enrolled",
