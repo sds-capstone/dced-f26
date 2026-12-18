@@ -432,6 +432,13 @@ In addition to this, data constraints limit direct comparisons across indicators
 
 ### Future work
 
+We identify three main directions that future work building on this dashboard could take in order to address these limitations and further inform place-based programs and interventions:
+
+* Because snapshots of intersecting data points are not enough to connect childhood schooling to subsequent jobs or income, the DME could pair a targeted school pilot program with long-term student tracking. Following participating students along with a comparable group of students over several years, and checking in as they enter higher education and the workforce would provide direct data on how school interventions shape upward mobility, even when students move across D.C.
+
+* Integrating student enrollment flows or school boundary maps would allow to be able to link students’ home neighborhoods directly to their school environments
+
+* Studying outlier schools identified in our clustering analysis (name them?) could provide a look into replicable teaching practices, differences in funding, or unique programs supporting or helping students succeed, that could be implemented in demographically similar schools.
 
 
 ### Final thoughts
