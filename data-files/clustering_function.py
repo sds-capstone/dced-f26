@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-import pyreadr
+
 
 from sklearn.preprocessing import StandardScaler, PowerTransformer
 from sklearn.cluster import AgglomerativeClustering
@@ -88,8 +88,7 @@ def make_summary(data, variables, cluster_col = 'cluster'):
 # clustering function
 
 def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
-    result = pyreadr.read_r(data_path)
-    schools_og = result[None]
+    schools_og = pd.read_csv(data_path)
     schools_wide = schools_og.pivot(
     index='school_code',
     columns='variable',
