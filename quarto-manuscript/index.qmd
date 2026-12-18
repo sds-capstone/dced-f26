@@ -443,6 +443,9 @@ We identify three main directions that future work building on this dashboard co
 
 ### Final thoughts
 
+Overall, this project addresses the need for ward and neighborhood-level detail that broader district-level tools miss. By bringing together 54 community and educational measures across 206 census tracts, 107 neighborhoods, 8 wards, census blocks, and individual schools into an interactive dashboard, alongside demographic school groupings, we give residents, researchers, and policymakers a clear way to spot local gaps and guide educational resources where they are needed most. 
+
+
 ## Ethical statement {.appendix}
 
 > Drawing on what you have learned about data science ethics in this class, discuss any ethical considerations in your project. For some projects, this statement could be quite short (one paragraph may suffice). For other projects, more detail may be needed (no more than 2 pages).
