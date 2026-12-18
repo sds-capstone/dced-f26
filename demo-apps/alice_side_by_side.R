@@ -109,7 +109,6 @@ html_fix <- as.character(htmltools::tags$style(type = "text/css", css_fix))
 tract_scatter_vars <- c(
   "Bachelor's or Higher Percentage",
   "Child Development Centers Per Capita",
-  "Crimes Per Capita in 2025",
   "Employment Rate Age 20-24",
   "Employment Rate Age 25-29",
   "High School Graduation Percentage",
@@ -268,13 +267,12 @@ prep_geom <- function(x, id_col, var_name) {
     select(variable, estimate, SCHOOL_ID, geometry)
 }
 
-geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
-
 # 2. Loading Function ----
 load <- function(new_data) {
   # 2.1 Local Data ====
   if (new_data == FALSE) {
-    data <- readRDS(here::here("data-files", "data"))
+    data <- readRDS(here::here("data-files", "data")) |>
+      filter(variable != "% of Students Chronically Absent, 24-25")
     block_long <- readRDS(here::here("data-files", "block_long"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
@@ -481,28 +479,7 @@ load <- function(new_data) {
     # student commute patterns by ward
     commute_ward <- read.csv(here::here("data-files", "commute_patterns_ward.csv"))
 
-    # point data for school absentee checkbox (below in absenteeism chunk)
-    
-    
     # 2.2.8 Absenteeism and Attendance Data
-    # Loading in the absenteeism by school data
-    absentee <- read.csv(here::here("data-files", "absenteeism_ds.csv"))
-
-    ## Cleaning absenteeism data
-    # Change column names (col 4 to match shapefile name)
-    names(absentee)[1] <- "year"
-    names(absentee)[4] <- "SCHOOL_ID"
-    names(absentee)[6] <- "percent_abs"
-    # Filter school year to 2024-25
-    # Remove percent sign from percent_abs and make it a numeric variable
-    abs_clean <-
-      absentee |>
-      filter(year == "2024-25") |>
-      mutate(
-        percent_abs = as.numeric(sub("%", "", percent_abs)),
-        SCHOOL_ID = as.integer(SCHOOL_ID)
-      )
-
     # ALICE! come back and fix THIS part! … qwerty123 ... LINE 294!
     # now this is DIFFERENT absenteeism... OSSE !!!
     # this is NOT PERCENT LIKE CHECKBOX, this is METRIC SCORE
@@ -776,19 +753,6 @@ load <- function(new_data) {
     employment_sf <- dc_tracts |>
       left_join(employment, by = "TRACTCE")
 
-    # joining with neighborhood and ward
-    neighborhood_join_abs <- neighborhood_polygons |>
-      rename(neighborhood = NEIGHBORHOOD) |>
-      st_transform(st_crs(geo_abs_joined))
-
-    ward_join_abs <- st_transform(wards_projected, st_crs(geo_abs_joined))
-    
-
-    geo_abs_joined <- geo_abs_joined |>
-      st_join(neighborhood_join_abs, join = st_within) |>
-      st_join(ward_join_abs, join = st_within) |>
-      rename(neighborhood = neighborhood.x, ward = ward.x) |>
-      select(variable, estimate, short_name, neighborhood, ward, geometry)
     
 
   # 2.2.8 Air Quality Data ====
@@ -1209,7 +1173,7 @@ load <- function(new_data) {
     
     
     # 2.2.16 Binding and Joining all Data ====
-    data <- rbind(data, crime_tracts, geo_abs_joined, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
+    data <- rbind(data, crime_tracts, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
 
 
     # denoting which variables are percents vs. not, and which should have a dollar sign before them
@@ -1511,7 +1475,6 @@ load <- function(new_data) {
   return(list(
     data = data, 
     block_long = block_long, 
-    geo_abs_joined = geo_abs_joined, 
     dc_parks_overlay = dc_parks_overlay,
     air_quality_by_sites_sf = air_quality_by_sites_sf,
     elascores_geom = elascores_geom,
@@ -1573,7 +1536,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
           
                 )
@@ -1726,7 +1688,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 tags$b("Point and Polygon Data:"),
                 tags$p(""),
                 tags$ul(
-                  tags$li("% of Students Chronically Absent by School"),
                   tags$li("2024 Air Quality Monitoring Sites"),
                   tags$li("Parks and Recreation Locations")
                 )
@@ -1836,7 +1797,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -1888,7 +1849,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       nav_item(radioButtons(
                         label = "", inputId = "var_left", selected = character(0),
                         choices = c(
-                          "Chronic Absenteeism Rates by School",
                           "2024 Air Quality Monitoring Sites",
                           "Parks and Recreation Locations"
                         ),
@@ -1972,7 +1932,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                     ),
                     nav_menu(
                       title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
                     ),
                     nav_menu(
                       title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -2024,7 +1984,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                       nav_item(radioButtons(
                         label = "", inputId = "var_right", selected = character(0),
                         choices = c(
-                          "Chronic Absenteeism Rates by School",
                           "2024 Air Quality Monitoring Sites",
                           "Parks and Recreation Locations"
                         ),
@@ -2049,7 +2008,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           column(
             width = 6,
-            #checkboxInput("show_schools_out", "% of Students Chronically Absent by School", value = FALSE),
             #checkboxInput("show_air_quality_out", "2024 Air Quality Monitoring Sites", value = FALSE),
             #checkboxInput("show_parks_out", "Parks and Recreation Locations", value = FALSE),
             leafletOutput("map_out", height = "500px"),
@@ -2158,6 +2116,32 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             leafletOutput("sc_school_map", height = "450px")
           )
+        ),
+        # section 3 - scatterplot matrices
+        p("Scatterplot matrices show the pairwise relationships across multiple numeric relationships at once. It's a grid with every two-variable scatterplot so people can look at patterns between relationships that they see. It matters for our project because it can allow the district to look for outliers, multi-collinearilty, skews, clusters, and the general patterns and correlations they see between multiple variables at once."),
+        h4("Scatterplot Matrices by Tract"),
+        radioButtons("spm_tract_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
+        conditionalPanel(
+          "input.spm_tract_n",
+          fluidRow(
+            column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars))),
+            column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars))),
+            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars))),
+            column(3, conditionalPanel("input.spm_tract_n == 4", selectInput("spm_tract_4", "Variable 4", choices = c("", tract_scatter_vars))))
+          ),
+          plotly::plotlyOutput("spm_tract_plot", height = "650px")
+        ),
+        h4("Scatterplot Matrices by School"),
+        radioButtons("spm_school_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
+        conditionalPanel(
+          "input.spm_school_n",
+          fluidRow(
+            column(3, selectInput("spm_school_1", "Variable 1", choices = c("", school_scatter_vars))),
+            column(3, selectInput("spm_school_2", "Variable 2", choices = c("", school_scatter_vars))),
+            column(3, selectInput("spm_school_3", "Variable 3", choices = c("", school_scatter_vars))),
+            column(3, conditionalPanel("input.spm_school_n == 4", selectInput("spm_school_4", "Variable 4", choices = c("", school_scatter_vars))))
+          ),
+          plotly::plotlyOutput("spm_school_plot", height = "650px")
         )
       ),
       # Adding Clustering Tab ----
@@ -2727,7 +2711,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     })
   
     # 4.1.2 Make Map Function for each Dataset ====
-    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
 
@@ -2798,19 +2782,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
 
-      if (show_schools) { # if they check the school checkbox
-        school_pal <- colorNumeric(palette = "YlOrRd", domain = listed_data()$geo_abs_joined$estimate) # yellow color to contrast w purple
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$geo_abs_joined, radius = 6, color = "black", weight = 1, # circle markers instead of circle
-            fillColor = ~ school_pal(estimate), fillOpacity = 0.9,
-            label = ~ paste0(short_name, " | ", estimate, "% chronically absent")
-          ) |>
-          addLegend(
-            data = listed_data()$geo_abs_joined, pal = school_pal, values = ~estimate,
-            title = "% Chronically Absent", position = "bottomleft"
-          )
-      }
       if (show_parks) {
         m <- m |>
           addPolygons(
@@ -2932,10 +2903,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
     # two maps output
     output$map1 <- renderLeaflet({
-      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_schools = input$show_schools1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
+      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
     })
     output$map2 <- renderLeaflet({
-      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_schools = input$show_schools2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
+      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
     })
 
     # two summary stats output
@@ -3052,7 +3023,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # outcome outputs
     output$map_out <- renderLeaflet({
-      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_schools = input$show_schools_out, show_parks = input$show_parks_out)
+      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_parks = input$show_parks_out)
     })
     output$stats_out <- renderTable({
       make_stats(filtered_out())
@@ -3170,7 +3141,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        make_map(filtered_ind(), show_air_quality = is_air, show_parks = is_parks)
       }
     })
     
@@ -3186,7 +3157,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        make_map(filtered_out(), show_air_quality = is_air, show_parks = is_parks)
       }
     })
     output$stats_out <- renderTable({ make_stats(filtered_out()) })
@@ -3754,6 +3725,60 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
     }) |>
       bindEvent(input$clear_school_selection)
+
+    # splits a label onto two lines
+    wrap2 <- function(x) {
+      spaces <- gregexpr(" ", x)[[1]]
+      cut <- spaces[which.min(abs(spaces - nchar(x) / 2))]
+      paste0(substr(x, 1, cut - 1), "<br>", substr(x, cut + 1, nchar(x)))
+    }
+
+    # room for two-line x labels
+    ax <- list(automargin = TRUE, title = list(standoff = 10))
+
+    # tract matrix
+    output$spm_tract_plot <- plotly::renderPlotly({
+      req(input$spm_tract_n)
+      vars <- c(input$spm_tract_1, input$spm_tract_2, input$spm_tract_3, input$spm_tract_4)[1:as.numeric(input$spm_tract_n)]
+      req(all(vars != ""))
+      d <- listed_data()$data |>
+        st_drop_geometry() |>
+        filter(variable %in% vars) |>
+        select(short_name, variable, estimate) |>
+        pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
+      plotly::plot_ly(
+        type = "splom",
+        dimensions = lapply(vars, function(v) list(label = wrap2(v), values = d[[v]])),
+        text = d$short_name,
+        marker = list(color = "#8856a7", size = 6),
+        showupperhalf = FALSE, diagonal = list(visible = FALSE)
+      ) |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
+
+    # school matrix, one trace per sector
+    output$spm_school_plot <- plotly::renderPlotly({
+      req(input$spm_school_n)
+      vars <- c(input$spm_school_1, input$spm_school_2, input$spm_school_3, input$spm_school_4)[1:as.numeric(input$spm_school_n)]
+      req(all(vars != ""))
+      d <- listed_data()$school_scatter |>
+        left_join(listed_data()$school_groups, by = "short_name") |>
+        filter(!is.na(school_sector))
+      p <- plotly::plot_ly()
+      for (s in sort(unique(d$school_sector))) {
+        ds <- filter(d, school_sector == s)
+        p <- p |>
+          plotly::add_trace(
+            type = "splom", name = s,
+            dimensions = lapply(vars, function(v) list(label = wrap2(v), values = ds[[v]])),
+            text = ds$short_name,
+            marker = list(size = 6),
+            showupperhalf = FALSE, diagonal = list(visible = FALSE)
+          )
+      }
+      p |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
     
     # 4.1.7 Mockup Clusters Tab ----
     

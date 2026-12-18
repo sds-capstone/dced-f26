@@ -22,6 +22,8 @@ The plotly.js library provides a trace specifically designed and optimized for s
 #| warning: false
 
 library(tidyverse)
+library(webshot2)
+library(knitr)
 library(dplyr)
 library(plotly)
 library(ggplot2)
@@ -72,6 +74,83 @@ As it turns out, **GGally** use `ggmatrix()` as a building block for other visua
 
 > In my opinion, only way in which I could see the pair plots being used is for school sector and grade band, since those are our only categorical variables (well, except for meeting/exceeding requirements). I do think school sector and grade are important context to have, but our project sponsors also advised against making this be something people could use to argue for charter schools.
 
+### **Simpler GGplot Example**
+
+```{r}
+pivot_pairwise <- function(data, 
+                           pivot_cols, 
+                           other_cols = !pivot_cols,
+                           names_to = "name",
+                           values_to = "value",
+                           pair_label = c("x", "y"),
+                           pair_label_sep = "_",
+                           row_id = "row_id") {
+
+    # construct variable names
+    x_value <- paste(pair_label[1], values_to, sep = pair_label_sep)
+    y_value <- paste(pair_label[2], values_to, sep = pair_label_sep)
+    x_name  <- paste(pair_label[1], names_to, sep = pair_label_sep)
+    y_name  <- paste(pair_label[2], names_to, sep = pair_label_sep)
+
+    # create an id column
+    base <- data |> 
+        dplyr::mutate({{row_id}} := dplyr::row_number())
+  
+    # variables to be retained but not pairwise-pivoted
+    fixed_data <- base |> 
+        dplyr::select(
+            {{other_cols}}, 
+            tidyselect::all_of(row_id)
+        )
+    
+    # select pivoting columns, pivot to long, and relabel as x-var 
+    long_x <- base |>
+        dplyr::select(
+            {{pivot_cols}},            
+            tidyselect::all_of(row_id)
+        ) |>
+        tidyr::pivot_longer(
+            cols = {{pivot_cols}},
+            names_to = {{x_name}},
+            values_to = {{x_value}}
+        )
+
+    # same data frame, but with new variable names for pivoted vars
+    long_y <- long_x |> 
+        dplyr::rename(
+            {{y_name}} := {{x_name}}, 
+            {{y_value}} := {{x_value}}
+        )
+
+    # full join with many-to-many gives all pairs; then restore other columns
+    pairs <- dplyr::full_join(
+        x = long_x,
+        y = long_y,
+        by = row_id,
+        relationship = "many-to-many"
+    ) |>
+    dplyr::relocate({{y_name}}, .after = {{x_name}}) |>
+    dplyr::left_join(fixed_data, by = row_id)
+    
+    return(pairs)
+}
+```
+
+```{r}
+penguin_paired_measurements |>
+    dplyr::filter(y_var > x_var) |>
+    ggplot(aes(x_val, y_val, colour = species)) +
+    geom_point() +
+    ggh4x::facet_grid2(
+        y_var ~ x_var,
+        scales = "free",
+        switch = "both",
+        render_empty = FALSE
+    ) +
+    labs(x = NULL, y = NULL) +
+    theme_bw()
+```
+
 ### Using Splom
 
 Plotly is known for its graphing libraries, but it's also a broader ecosystem for building interactive data apps, AI data analysis tools, and deploying and hosting Dash apps. Explore the full set of tools and platforms designed to help turn data into action.
@@ -82,24 +161,7 @@ A scaterplot matrix is a matrix associated to n numerical arrays (data variables
 
 The Plotly splom trace implementation for the scaterplot matrix does not require to set \$x=Xi\$ , and \$y=Xj\$, for each scatter plot. All arrays, \$X\^1,X\^2,.,X_n\$ , are passed once, through a list of dicts called dimensions, i.e. each array/variable represents a dimension.
 
-```{# {r eval = FALSE}
-# 
-# #| echo: false
-# #| message: false
-# #| warning: false
-# 
-# 
-# fig <- plot_ly() 
-# fig <- fig %>%
-#   add_trace(
-#     dimensions = list(
-#       list(label='string-1', values=X1),
-#       list(label='string-2', values=X2),
-#       list(label='string-n', values=Xn)),
-#     text=text,
-#     marker=list(...)
-#   )
-```
+`{# {r eval = FALSE} #  # #| echo: false # #| message: false # #| warning: false #  #  # fig <- plot_ly()  # fig <- fig %>% #   add_trace( #     dimensions = list( #       list(label='string-1', values=X1), #       list(label='string-2', values=X2), #       list(label='string-n', values=Xn)), #     text=text, #     marker=list(...) #   )`
 
 The label in each dimension is assigned to the axes titles of the corresponding matrix cell.text is either a unique string assigned to all points displayed by splom or a list of strings of the same length as the dimensions, \$X_i\$. The `text[k]` is the tooltip for the \$k\^{th}\$ point in each cell.
 
