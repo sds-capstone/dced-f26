@@ -463,7 +463,7 @@ Working with granular spatial, socioeconomic, and education data from a city tha
 
 ## Acknowledgements {.appendix}
 
-We would like to acknowledge Abdul-Karim Ewing Boyd, Rory Lawless, and the Office of the Deputy Mayor for Education in the District of Columbia for the opportunity to work with them on this project, and for their guidance and direction throughout.  We would also like to acknowledge Ben Baumer and Albert Kim for their support. We would also like to acknowledge the Urban Institute, from which we took inspiration. 
+We would like to acknowledge Abdul-Karim Ewing Boyd, Rory Lawless, and the Office of the Deputy Mayor for Education in the District of Columbia for the opportunity to work with them on this project, and for their guidance and direction throughout.  We would also like to acknowledge Ben Baumer and Albert Kim for their support. 
 
 ## References {.unnumbered}
 
