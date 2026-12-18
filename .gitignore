@@ -21,3 +21,9 @@ README_files/*
 
 /.quarto/
 **/*.quarto_ipynb
+
+.venv/
+__pycache__/
+*.pyc
+.Rhistory
+.RData
