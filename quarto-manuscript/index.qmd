@@ -420,12 +420,19 @@ These results give us target schools to look into for examples of what is causin
 
 ## Conclusion
 
-> Conclusion: What are the limitations of your work? What are some next steps that someone (either you or another research group) should consider in attempting to further your work? Remind us one last time about what you did.
-
-
 ### Limitations
 
+There are several notable limitations that constrain the scope of exploration and analysis within this project. Originally, our sponsor hoped to examine how school-level factors such as student attendance and test proficiency relate to adult upward mobility outcomes like employment and income. However, mismatches in the available data prevented us from being able to build regression or spatial models to test those relationships, leading us to focus instead on interactive visualization and descriptive school clustering.
+
+First, there is a timing gap between school records and economic outcomes. Because K-12 students measured in current D.C. school data will not enter the adult workforce or appear in neighborhood income and employment statistics for many years, comparing current school data with current economic data reflects two different populations rather than tracing the same group of students over time.
+
+Second, high residential mobility and school choice across D.C. breaks the geographic link between where students go to school and where adults live or work. Many D.C. students commute outside their home neighborhoods to attend public or charter schools, and residents frequently move into, out of, or across different wards over time, meaning we cannot assume that adults working or earning in a given tract or ward attended school there. 
+
+In addition to this, data constraints limit direct comparisons across indicators. Census tracts, neighborhoods, and wards do not share borders, requiring us to assign census tracts to neighborhoods and wards based on where most of their residents lived in the 2020 Census. Our dataset also combines files from multiple years, including 2020 Census blocks, 2024 survey estimates, and school records from the 2024-2025 and 2025-2026 school years. Finally, D.C. privacy rules hide student counts where student groups have counts smaller than 10, leaving out data for smaller schools and specialized student groups. 
+
 ### Future work
+
+
 
 ### Final thoughts
 
