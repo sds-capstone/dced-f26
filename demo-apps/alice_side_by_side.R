@@ -3600,6 +3600,46 @@ platform for public reporting, equitable resource allocation, and data-driven de
     }) |>
       bindEvent(input$sc_school_map_marker_click)
 
+    # schools by ward
+    observe({
+      req(plotly_school_data())
+      sel <- listed_data()$school_points |>
+        filter(ward %in% input$sc_school_wards)
+
+      restyle_school_colors(ifelse(plotly_school_data()$short_name %in% sel$short_name, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_school_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
+        )
+
+      m <- leafletProxy("sc_school_map") |>
+        clearShapes() |>
+        clearMarkers() |>
+        addCircleMarkers(
+          data = listed_data()$school_points,
+          radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
+          label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = listed_data()$school_points$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = filter(listed_data()$wards_projected, ward %in% input$sc_school_wards),
+            color = "grey", weight = 1, fillColor = "grey", fillOpacity = 0.1,
+            label = ~ward, layerId = ~ward,
+            options = pathOptions(pane = "ward_pane")
+          ) |>
+          addCircleMarkers(
+            data = sel, group = "selected",
+            radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
+            label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+            layerId = sel$id
+          )
+      }
+    }) |>
+      bindEvent(input$sc_school_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
     # school highlight
     observeEvent(plotly::event_data("plotly_click", source = "sc_school"), {
       clicked_id <- plotly::event_data("plotly_click", source = "sc_school")$key
