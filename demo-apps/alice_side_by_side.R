@@ -3551,6 +3551,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     output$sc_school_map <- renderLeaflet({
       leaflet(listed_data()$school_points) |>
         leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+        # wards under points
+        addMapPane("ward_pane", zIndex = 380) |>
         addCircleMarkers(
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
