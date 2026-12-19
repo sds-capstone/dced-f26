@@ -3427,6 +3427,39 @@ platform for public reporting, equitable resource allocation, and data-driven de
       sel_old(sel)
     })
     
+    # tracts by ward
+    observe({
+      req(plotly_data())
+      sel <- sc_tracts() |>
+        filter(ward %in% input$sc_tract_wards)
+
+      restyle_colors(ifelse(plotly_data()$tract %in% sel$tract, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_tract_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "update",
+          list(marker = list(color = restyle_colors(), size = 9, opacity = 0.8))
+        )
+
+      m <- leafletProxy("sc_tract_map") |>
+        clearShapes() |>
+        addPolygons(
+          data = sc_tracts(),
+          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
+          label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = sc_tracts()$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = sel, group = "selected",
+            color = "#be1e2e", weight = 3, fillColor = "#be1e2e", fillOpacity = 0.6,
+            label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+            layerId = sel$id
+          )
+      }
+    }) |>
+      bindEvent(input$sc_tract_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
     # initializing plotly_school_data as a reactive value so it can be accessed and updated within reactive contexts
     plotly_school_data <- reactiveVal(NULL)
     
