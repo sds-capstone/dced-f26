@@ -1495,6 +1495,7 @@ load <- function(new_data) {
     mathscores_geom = mathscores_geom,
     pts = pts,
     tract_areas = tract_areas,
+    wards_projected = wards_projected,
     school_indicators = school_indicators,
     school_all = school_all,
     school_scatter = school_scatter,
