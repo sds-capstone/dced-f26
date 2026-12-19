@@ -3663,33 +3663,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       leafletProxy("sc_school_map") |>
         clearGroup("selected") |>
-          clearGroup("school_areas") |>
         addCircleMarkers(
           data = sel_school_old(),
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
           layerId = sel_school_old()$id
         )
-        
-        if (input$school_areas == "Select by Tract") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = listed_data()$tract_areas,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = listed_data()$tract_areas$tract, group = "school_areas"
-            )
-        }
-        
-        if (input$school_areas == "Select by Ward") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = listed_data()$wards_projected,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                        layerId = listed_data()$wards_projected$ward, group = "school_areas"
-            )
-        }
       }
     }) |>
       bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
