@@ -3646,6 +3646,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
     }) |>
       bindEvent(input$sc_school_map_shape_click)
 
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
+
     # school highlight
     observeEvent(plotly::event_data("plotly_click", source = "sc_school"), {
       clicked_id <- plotly::event_data("plotly_click", source = "sc_school")$key
