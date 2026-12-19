@@ -2067,12 +2067,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         fluidRow(
           column(
-            width = 6,
+            width = 4,
             selectInput("sc_tract_x", "X-Variable", choices = tract_scatter_vars, selected = "Poverty Rate (%)")
           ),
           column(
-            width = 6,
+            width = 4,
             selectInput("sc_tract_y", "Y-Variable", choices = tract_scatter_vars, selected = "Median Household Income")
+          ),
+          column(
+            width = 4,
+            selectInput("sc_tract_wards", "Select Tracts by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )
         ),
         # scatter on left, map on right
