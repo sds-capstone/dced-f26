@@ -2112,7 +2112,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           column(
             width = 4,
-            selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
+            selectInput("sc_school_wards", "Select Schools by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )),
         # shape boxes
         fluidRow(
