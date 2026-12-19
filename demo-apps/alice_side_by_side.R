@@ -3580,10 +3580,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       if (input$school_areas == "Select by Ward") {
         leafletProxy("sc_school_map") |>
-          addPolygons(data = wards_projected,
+          addPolygons(data = listed_data()$wards_projected,
                       color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
                       label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                      layerId = wards_projected$ward, group = "school_areas"
+                      layerId = listed_data()$wards_projected$ward, group = "school_areas"
           )
         
         observe({
@@ -3594,7 +3594,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           if (nrow(sel_school) > 0) {
             
-            wards_re_add <- wards_projected |>
+            wards_re_add <- listed_data()$wards_projected |>
               filter(ward == event$id)
             
             leafletProxy("sc_school_map") |>
@@ -3759,10 +3759,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
         if (input$school_areas == "Select by Ward") {
           
           leafletProxy("sc_school_map") |>
-            addPolygons(data = wards_projected,
+            addPolygons(data = listed_data()$wards_projected,
                         color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
                         label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                        layerId = wards_projected$ward, group = "school_areas"
+                        layerId = listed_data()$wards_projected$ward, group = "school_areas"
             )
         }
       }
