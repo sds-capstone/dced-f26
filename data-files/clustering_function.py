@@ -60,9 +60,11 @@ replacements = {
     '<0.1': 0.05,
     '<5': 2.5,
     '>95': 97.5,
-    'n<10': 5,
+    'n<10': np.nan,
     'DS': np.nan
 }
+
+
 
 
 # summary function
@@ -89,6 +91,13 @@ def make_summary(data, variables, cluster_col = 'cluster'):
 
 def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
     schools_og = pd.read_csv(data_path)
+
+    # Remove duplicated categorical variable not used in analysis
+    schools_og = schools_og[
+    schools_og['variable'] != 'Public charter'
+    ].copy()
+
+    # Reshape data into wide format
     schools_wide = schools_og.pivot(
     index='school_code',
     columns='variable',

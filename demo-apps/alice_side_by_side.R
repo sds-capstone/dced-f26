@@ -14,6 +14,7 @@ library(readxl)
 library(bslib)
 library(fs)
 library(reticulate)
+library(DT)
 
 
 # Connect to project-specific Python environment
@@ -2596,14 +2597,54 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      actionButton("page_6_prev", "Prev")
                    )
                    
-          )
-          
-          
+          ),
         
           
           
+    # clustering update function tab ----
+          
           
         )
+      ),
+      tabPanel(
+        "Updated Clustering",
+        br(),
+        br(),
+        textOutput("clustering_status"),
+        
+        fluidRow(
+          column(
+            width = 6,
+            h4("Section 1: Seleted Number of Clusters"),
+            textOutput("selected_clusters")
+          ),
+          column(
+            width = 6,
+            h4("Silhoutte Score"),
+            textOutput("silhoutte_score")
+          )
+        ),
+        h4("Section 2: Silhoutte Comparison"),
+        DTOutput("silhoutte_comparison"),
+        
+        h4("Section 3: Cluster Sizes"),
+        DT::DTOutput("cluster_sizes"),
+        
+        #h4("Section 4: School Demographic Map"),
+        # plotlyOutput("cluster_map"),
+        
+        h4("Section 5:Demographic Characteristics"),
+        DT::DTOutput("demographic_summary"),
+        
+        h4("Section 6: Educational Outcomes"),
+        DT::DTOutput("outcome_summary"),
+        
+        h4("Section 7: Statistical Comparisons"),
+        DT::DTOutput("kruskal_results"),
+        
+        h4("Section 8: School-Level Results"),
+        DT::DTOutput("school_results")
+        
       )
     ))
   
@@ -5099,6 +5140,142 @@ platform for public reporting, equitable resource allocation, and data-driven de
           filter(`Measures Outperforming:` >= min_measures) |>
           arrange(desc(`Measures Outperforming:`), School)
       })
+      
+      
+      # clustering update function server ====
+      
+      clustering_results <- reactiveVal(NULL)
+      
+      pts_clustering <- reactive({
+        req(clustering_results())
+        
+        schools_clustered <- as.data.frame(
+          clustering_results()$schools
+        )
+        
+        pts <- st_as_sf(schools_clustering_cleaned_ind)
+        
+        pts <- pts |>
+          select(-any_of("cluster")) |>
+          left_join(
+            schools_clustered |>
+              select(school_code, cluster),
+            by = "school_code"
+          )
+        
+        pts
+        
+      })
+      
+      output$selected_clusters <- renderText({
+        
+        req(clustering_results())
+        
+        clustering_results()$n_clusters
+        
+      })
+      
+      output$silhouette_score <- renderText({
+        
+        req(clustering_results())
+        
+        round(
+          clustering_results()$silhouette,
+          3
+        )
+        
+      })
+      
+      output$silhouette_comparison <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$silhouette_results,
+          options = list(
+            pageLength = 10,
+            dom = "t"
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$cluster_sizes <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$cluster_sizes,
+          options = list(
+            dom = "t"
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      
+      output$demographic_summary <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$demographic_summary,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$outcome_summary <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$outcome_summary,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$kruskal_results <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$kruskal_results,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$school_results <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$schools,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      # need to add stuff here to run when the button is clicked but they also need to be able to add csv
   }
 
     # 5.1 Run App ----
