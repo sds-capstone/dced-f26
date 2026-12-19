@@ -25,7 +25,7 @@ use_virtualenv(
 
 # Load clustering functions
 source_python(
-  "data-files/clustering_function.py"
+  here::here("data-files", "clustering_function.py")
 )
 
 
