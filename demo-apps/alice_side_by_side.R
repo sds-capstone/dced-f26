@@ -3460,6 +3460,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
     }) |>
       bindEvent(input$sc_tract_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
 
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_tract_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_tract_x, input$sc_tract_y, input$clear_selection, ignoreInit = TRUE)
+
     # initializing plotly_school_data as a reactive value so it can be accessed and updated within reactive contexts
     plotly_school_data <- reactiveVal(NULL)
     
