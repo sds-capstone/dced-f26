@@ -181,7 +181,7 @@ All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial 
   
 ```{r}
 #| label: fig-tracts
-#| fig-cap: "Number of Census Tracts per D.C. Neighborhood"
+#| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to in them."
 #| echo: false
 
 library(tidyverse)
@@ -191,14 +191,19 @@ tracts_neighborhoods <- data |>
   distinct(short_name, neighborhood) |>
   count(neighborhood, sort = TRUE)
 
-ggplot(tracts_neighborhoods, aes(x = reorder(neighborhood, -n), y = n, group = 1)) +
-  geom_line(color = "lightblue") +
-   scale_y_continuous(labels = label_comma(),
+ggplot(tracts_neighborhoods, aes(x = n)) +
+  geom_histogram(binwidth = 1, boundary = 0.5, fill = "lightblue", color = "white") +
+   scale_x_continuous(breaks = breaks_width(1)) +
+  scale_y_continuous(labels = label_comma(),
                      expand = expansion(mult = c(0, 0.05))) +
-  labs(x = "Neighborhood", y = "Number of Tracts assigned to Neighborhood", caption = "Line plot displaying number of census tracts aggregated to each D.C. neighborhood in our data.") +
+  labs(
+    x = "Count of Census Tracts in a Neighborhood",
+    y = "Number of Neighborhoods",
+  
+  ) +
   theme_minimal(base_size = 9) +
   theme(
-    axis.text.x = element_blank(),
+    axis.text.x = element_text(),
     panel.grid.major.y = element_blank(),
     panel.grid.minor = element_blank() 
   ) 
