@@ -3640,6 +3640,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
     }) |>
       bindEvent(input$sc_school_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
 
+    # click a ward to unpick it
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = setdiff(input$sc_school_wards, input$sc_school_map_shape_click$id))
+    }) |>
+      bindEvent(input$sc_school_map_shape_click)
+
     # school highlight
     observeEvent(plotly::event_data("plotly_click", source = "sc_school"), {
       clicked_id <- plotly::event_data("plotly_click", source = "sc_school")$key
