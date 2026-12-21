@@ -1,5 +1,6 @@
 # run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
 
+# RUN python_setup.R before running the code now to connect your python environment to R so that we can load my python source code - ayla
 # 1. Packages ----
 
 library(shiny)
@@ -12,8 +13,21 @@ library(arcgislayers)
 library(readxl)
 library(bslib)
 library(fs)
+library(reticulate)
+library(DT)
 
-# setting names for clustering variables etc.
+
+# Connect to project-specific Python environment
+use_virtualenv(
+  ".venv",
+  required = TRUE
+)
+
+# Load clustering functions
+source_python(
+  here::here("data-files", "clustering_function.py")
+)
+
 
 demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
                                "Asian.Enrolled",
@@ -105,24 +119,6 @@ summary_stats_cluster <- function(data, variables) {
 css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
 html_fix <- as.character(htmltools::tags$style(type = "text/css", css_fix))
 
-# school vars
-school_scatter_vars <- c(
-  "3rd Grade ELA Scores",
-  "12-Month Postsecondary Enrollment (2022-23 Graduates)",
-  "6-Month Postsecondary Enrollment (2023-24 Graduates)",
-  "8th Grade Algebra Scores",
-  "Attendance Growth Rate",
-  "CLASS Metric - Pre-K Classroom Organization",
-  "CLASS Metric - Pre-K Emotional Support",
-  "CLASS Metric - Pre-K Instructional Support",
-  "Chronic Absenteeism Rates by School",
-  "Five-Year Graduation Rate",
-  "Four-Year Graduation Rate",
-  "Percent In-Boundary Students",
-  "Pre-K Chronic Absenteeism Rate",
-  "Student Economic Disadvantage"
-)
-
 variable_labels_clustering <- c(
   "American.Indian.Alaskan.Native.Enrolled" = "American Indian / Alaska Native Enrollment",
   "Asian.Enrolled" = "Asian Enrollment",
@@ -194,13 +190,12 @@ prep_geom <- function(x, id_col, var_name) {
     select(variable, estimate, SCHOOL_ID, geometry)
 }
 
-geo_abs_joined <- readRDS(here::here("data-files", "geo_abs_joined"))
-
 # 2. Loading Function ----
 load <- function(new_data) {
   # 2.1 Local Data ====
   if (new_data == FALSE) {
-    data <- readRDS(here::here("data-files", "data"))
+    data <- readRDS(here::here("data-files", "data")) |>
+      filter(variable != "% of Students Chronically Absent, 24-25")
     block_long <- readRDS(here::here("data-files", "block_long"))
     dc_parks_overlay <- readRDS(here::here("data-files", "dc_parks_overlay"))
     air_quality_by_sites_sf <- readRDS(here::here("data-files", "air_quality_by_sites_sf"))
@@ -407,28 +402,7 @@ load <- function(new_data) {
     # student commute patterns by ward
     commute_ward <- read.csv(here::here("data-files", "commute_patterns_ward.csv"))
 
-    # point data for school absentee checkbox (below in absenteeism chunk)
-    
-    
     # 2.2.8 Absenteeism and Attendance Data
-    # Loading in the absenteeism by school data
-    absentee <- read.csv(here::here("data-files", "absenteeism_ds.csv"))
-
-    ## Cleaning absenteeism data
-    # Change column names (col 4 to match shapefile name)
-    names(absentee)[1] <- "year"
-    names(absentee)[4] <- "SCHOOL_ID"
-    names(absentee)[6] <- "percent_abs"
-    # Filter school year to 2024-25
-    # Remove percent sign from percent_abs and make it a numeric variable
-    abs_clean <-
-      absentee |>
-      filter(year == "2024-25") |>
-      mutate(
-        percent_abs = as.numeric(sub("%", "", percent_abs)),
-        SCHOOL_ID = as.integer(SCHOOL_ID)
-      )
-
     # ALICE! come back and fix THIS part! … qwerty123 ... LINE 294!
     # now this is DIFFERENT absenteeism... OSSE !!!
     # this is NOT PERCENT LIKE CHECKBOX, this is METRIC SCORE
@@ -702,19 +676,6 @@ load <- function(new_data) {
     employment_sf <- dc_tracts |>
       left_join(employment, by = "TRACTCE")
 
-    # joining with neighborhood and ward
-    neighborhood_join_abs <- neighborhood_polygons |>
-      rename(neighborhood = NEIGHBORHOOD) |>
-      st_transform(st_crs(geo_abs_joined))
-
-    ward_join_abs <- st_transform(wards_projected, st_crs(geo_abs_joined))
-    
-
-    geo_abs_joined <- geo_abs_joined |>
-      st_join(neighborhood_join_abs, join = st_within) |>
-      st_join(ward_join_abs, join = st_within) |>
-      rename(neighborhood = neighborhood.x, ward = ward.x) |>
-      select(variable, estimate, short_name, neighborhood, ward, geometry)
     
 
   # 2.2.8 Air Quality Data ====
@@ -1135,7 +1096,7 @@ load <- function(new_data) {
     
     
     # 2.2.16 Binding and Joining all Data ====
-    data <- rbind(data, crime_tracts, geo_abs_joined, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
+    data <- rbind(data, crime_tracts, built_environment_tracts, child_development_tracts, affordable_housing_tracts, park_tracts, transit_tracts, preK_enrollment, tract_election_geo)
 
 
     # denoting which variables are percents vs. not, and which should have a dollar sign before them
@@ -1473,13 +1434,13 @@ load <- function(new_data) {
   return(list(
     data = data, 
     block_long = block_long, 
-    geo_abs_joined = geo_abs_joined, 
     dc_parks_overlay = dc_parks_overlay,
     air_quality_by_sites_sf = air_quality_by_sites_sf,
     elascores_geom = elascores_geom,
     mathscores_geom = mathscores_geom,
     pts = pts,
     tract_areas = tract_areas,
+    wards_projected = wards_projected,
     school_indicators = school_indicators,
     school_all = school_all,
     school_scatter = school_scatter,
@@ -1622,7 +1583,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           column(
             width = 6,
-            #checkboxInput("show_schools_out", "% of Students Chronically Absent by School", value = FALSE),
             #checkboxInput("show_air_quality_out", "2024 Air Quality Monitoring Sites", value = FALSE),
             #checkboxInput("show_parks_out", "Parks and Recreation Locations", value = FALSE),
             leafletOutput("map_out", height = "500px"),
@@ -1667,12 +1627,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         fluidRow(
           column(
-            width = 6,
+            width = 4,
             uiOutput("select_tract_x")
           ),
           column(
-            width = 6,
+            width = 4,
             uiOutput("select_tract_y")
+            ),
+          column(
+            width = 4,
+            selectInput("sc_tract_wards", "Select Tracts by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )
         ),
         # scatter on left, map on right
@@ -1700,21 +1664,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
         fluidRow(
           column(
             width = 4,
-            selectInput("sc_school_x", "X-Variable", choices = school_scatter_vars, selected = "Student Economic Disadvantage")
+            selectInput("sc_school_x", "X-Variable", choices = school_scatter_vars(), selected = "Student Economic Disadvantage")
           ),
           column(
             width = 4,
-            selectInput("sc_school_y", "Y-Variable", choices = school_scatter_vars, selected = "Chronic Absenteeism Rates by School")
+            selectInput("sc_school_y", "Y-Variable", choices = school_scatter_vars(), selected = "Chronic Absenteeism Rates by School")
           ),
           column(
             width = 4,
-            uiOutput({
-            "school_tracts_y"
-            })
-          ),
-          column(
-            width = 4,
-            selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
+            selectInput("sc_school_wards", "Select Schools by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )),
         # shape boxes
         fluidRow(
@@ -1737,6 +1695,32 @@ platform for public reporting, equitable resource allocation, and data-driven de
             width = 6,
             leafletOutput("sc_school_map", height = "450px")
           )
+        ),
+        # section 3 - scatterplot matrices
+        p("Scatterplot matrices show the pairwise relationships across multiple numeric relationships at once. It's a grid with every two-variable scatterplot so people can look at patterns between relationships that they see. It matters for our project because it can allow the district to look for outliers, multi-collinearilty, skews, clusters, and the general patterns and correlations they see between multiple variables at once."),
+        h4("Scatterplot Matrices by Tract"),
+        radioButtons("spm_tract_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
+        conditionalPanel(
+          "input.spm_tract_n",
+          fluidRow(
+            column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars()))),
+            column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars()))),
+            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars()))),
+            column(3, conditionalPanel("input.spm_tract_n == 4", selectInput("spm_tract_4", "Variable 4", choices = c("", tract_scatter_vars()))))
+          ),
+          plotly::plotlyOutput("spm_tract_plot", height = "650px")
+        ),
+        h4("Scatterplot Matrices by School"),
+        radioButtons("spm_school_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
+        conditionalPanel(
+          "input.spm_school_n",
+          fluidRow(
+            column(3, selectInput("spm_school_1", "Variable 1", choices = c("", school_scatter_vars()))),
+            column(3, selectInput("spm_school_2", "Variable 2", choices = c("", school_scatter_vars()))),
+            column(3, selectInput("spm_school_3", "Variable 3", choices = c("", school_scatter_vars()))),
+            column(3, conditionalPanel("input.spm_school_n == 4", selectInput("spm_school_4", "Variable 4", choices = c("", school_scatter_vars()))))
+          ),
+          plotly::plotlyOutput("spm_school_plot", height = "650px")
         )
       ),
       # Adding Clustering Tab ----
@@ -1913,6 +1897,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    
                    
                    
+          )
           ),
           
           
@@ -2178,15 +2163,53 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      actionButton("page_6_prev", "Prev")
                    )
                    
-          )
-          
-          
+          ),
         
           
           
-          
+    # clustering update function tab ----
+    tabPanel(
+      "Updated Clustering",
+      br(),
+      br(),
+      textOutput("clustering_status"),
+      
+      fluidRow(
+        column(
+          width = 6,
+          h4("Section 1: Seleted Number of Clusters"),
+          textOutput("selected_clusters")
+        ),
+        column(
+          width = 6,
+          h4("Silhoutte Score"),
+          textOutput("silhoutte_score")
         )
       ),
+      h4("Section 2: Silhoutte Comparison"),
+      DTOutput("silhoutte_comparison"),
+      
+      h4("Section 3: Cluster Sizes"),
+      DT::DTOutput("cluster_sizes"),
+      
+      #h4("Section 4: School Demographic Map"),
+      # plotlyOutput("cluster_map"),
+      
+      h4("Section 5:Demographic Characteristics"),
+      DT::DTOutput("demographic_summary"),
+      
+      h4("Section 6: Educational Outcomes"),
+      DT::DTOutput("outcome_summary"),
+      
+      h4("Section 7: Statistical Comparisons"),
+      DT::DTOutput("kruskal_results"),
+      
+      h4("Section 8: School-Level Results"),
+      DT::DTOutput("school_results")
+          
+        )
+    ),
+
       tabPanel("Next Steps",
       tags$b("As next steps, we recommend the following:"),
         tags$ul(
@@ -2207,7 +2230,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       "Please note: block data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census block, formatted like `Block 110010015004006`), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars).",
       textOutput("block_error")
     ))
-  )
+    )
   
   
   # reactive function, will continue changes
@@ -3570,6 +3593,33 @@ platform for public reporting, equitable resource allocation, and data-driven de
     }) |>
       bindEvent(input$new_tract_data, ignoreNULL = FALSE)
     
+    # school vars
+    school_scatter_vars <- reactive({
+      original_school_vector <- c(
+      "3rd Grade ELA Scores",
+      "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+      "6-Month Postsecondary Enrollment (2023-24 Graduates)",
+      "8th Grade Algebra Scores",
+      "Attendance Growth Rate",
+      "CLASS Metric - Pre-K Classroom Organization",
+      "CLASS Metric - Pre-K Emotional Support",
+      "CLASS Metric - Pre-K Instructional Support",
+      "Chronic Absenteeism Rates by School",
+      "Five-Year Graduation Rate",
+      "Four-Year Graduation Rate",
+      "Percent In-Boundary Students",
+      "Pre-K Chronic Absenteeism Rate",
+      "Student Economic Disadvantage"
+    )
+if (!file.exists(here::here("data-files", "new_school_data"))) {
+  return(original_school_vector)
+} else {
+  return(c(original_school_vector,
+           unique(readRDS(here::here("data-files", "new_school_data"))$variable)))
+}
+  }) |>
+  bindEvent(input$new_school_data, ignoreNULL = FALSE)
+    
     # tract vars for the scatterplot tab dropdowns
     tract_scatter_vars <- reactive({
       original_tract_vector <- c(
@@ -3646,7 +3696,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
     })
   
     # 4.1.2 Make Map Function for each Dataset ====
+
     make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
+
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
 
@@ -3717,19 +3769,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
       }
 
-      if (show_schools) { # if they check the school checkbox
-        school_pal <- colorNumeric(palette = "YlOrRd", domain = listed_data()$geo_abs_joined$estimate) # yellow color to contrast w purple
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$geo_abs_joined, radius = 6, color = "black", weight = 1, # circle markers instead of circle
-            fillColor = ~ school_pal(estimate), fillOpacity = 0.9,
-            label = ~ paste0(short_name, " | ", estimate, "% chronically absent")
-          ) |>
-          addLegend(
-            data = listed_data()$geo_abs_joined, pal = school_pal, values = ~estimate,
-            title = "% Chronically Absent", position = "bottomleft"
-          )
-      }
       if (show_parks) {
         m <- m |>
           addPolygons(
@@ -3877,10 +3916,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
     # two maps output
     output$map1 <- renderLeaflet({
-      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_schools = input$show_schools1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
+      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
     })
     output$map2 <- renderLeaflet({
-      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_schools = input$show_schools2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
+      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
     })
 
     # two summary stats output
@@ -3997,7 +4036,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # outcome outputs
     output$map_out <- renderLeaflet({
-      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_schools = input$show_schools_out, show_parks = input$show_parks_out)
+      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_parks = input$show_parks_out)
     })
     output$stats_out <- renderTable({
       make_stats(filtered_out())
@@ -4116,6 +4155,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
+
         # setting default is_new_point value to NULL
         is_new_point <- NULL
         if (file.exists(here::here("data-files", "new_point_data"))) {
@@ -4146,6 +4186,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
+
         # setting default is_new_point value to NULL
         is_new_point <- NULL
         if (file.exists(here::here("data-files", "new_point_data"))) {
@@ -4385,6 +4426,45 @@ platform for public reporting, equitable resource allocation, and data-driven de
       sel_old(sel)
     })
     
+    # tracts by ward
+    observe({
+      req(plotly_data())
+      sel <- sc_tracts() |>
+        filter(ward %in% input$sc_tract_wards)
+
+      restyle_colors(ifelse(plotly_data()$tract %in% sel$tract, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_tract_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "update",
+          list(marker = list(color = restyle_colors(), size = 9, opacity = 0.8))
+        )
+
+      m <- leafletProxy("sc_tract_map") |>
+        clearShapes() |>
+        addPolygons(
+          data = sc_tracts(),
+          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
+          label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = sc_tracts()$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = sel, group = "selected",
+            color = "#be1e2e", weight = 3, fillColor = "#be1e2e", fillOpacity = 0.6,
+            label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+            layerId = sel$id
+          )
+      }
+    }) |>
+      bindEvent(input$sc_tract_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_tract_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_tract_x, input$sc_tract_y, input$clear_selection, ignoreInit = TRUE)
+
     # initializing plotly_school_data as a reactive value so it can be accessed and updated within reactive contexts
     plotly_school_data <- reactiveVal(NULL)
     
@@ -4471,6 +4551,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     output$sc_school_map <- renderLeaflet({
       leaflet(listed_data()$school_points) |>
         leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+        # wards under points
+        addMapPane("ward_pane", zIndex = 380) |>
         addCircleMarkers(
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
@@ -4481,160 +4563,94 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # initializing sel_school_old as a reactive value so it can be updated within observe
     sel_school_old <- reactiveVal(NULL)
     
+    # click one school
     observe({
+      event <- input$sc_school_map_marker_click
+      
+      
+      sel_school <- listed_data()$school_points |>
+        filter(id == event$id)
+      
       
       leafletProxy("sc_school_map") |>
-        clearGroup("school_areas")
-    
-    if (input$school_areas == "Select by Tract") {
-      leafletProxy("sc_school_map") |>
-        addPolygons(data = listed_data()$tract_areas,
-          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-          label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-          layerId = listed_data()$tract_areas$tract, group = "school_areas"
+        addCircleMarkers(
+          data = sel_school, group = "selected",
+          radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
+          label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = sel_school$id
         )
       
-      observe({
-        event <- input$sc_school_map_shape_click
-        
-        sel_school <- listed_data()$school_points |>
-          filter(tract == event$id)
-        
-        if (nrow(sel_school) > 0) {
-          
-          tracts_re_add <- listed_data()$tract_areas |>
-            filter(tract == event$id)
-        
-        leafletProxy("sc_school_map") |>
-            removeShape(event$id) |>
+      selected_school <- sel_school$short_name
+      
+      plotly_school <- plotly_school_data() |>
+        filter(short_name == selected_school)
+      
+      # modifying restyle_school_colors to include new red point
+      restyle_school_colors_modify <- restyle_school_colors()
+      restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
+      restyle_school_colors(restyle_school_colors_modify)
+      
+      plotly::plotlyProxy("sc_school_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
+        )
+      
+      sel_school_old(sel_school)
+    }) |>
+      bindEvent(input$sc_school_map_marker_click)
+    
+    # schools by ward
+    observe({
+      req(plotly_school_data())
+      sel <- listed_data()$school_points |>
+        filter(ward %in% input$sc_school_wards)
+      
+      restyle_school_colors(ifelse(plotly_school_data()$short_name %in% sel$short_name, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_school_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
+        )
+      
+      m <- leafletProxy("sc_school_map") |>
+        clearShapes() |>
+        clearMarkers() |>
+        addCircleMarkers(
+          data = listed_data()$school_points,
+          radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
+          label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = listed_data()$school_points$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = filter(listed_data()$wards_projected, ward %in% input$sc_school_wards),
+            color = "grey", weight = 1, fillColor = "grey", fillOpacity = 0.1,
+            label = ~ward, layerId = ~ward,
+            options = pathOptions(pane = "ward_pane")
+          ) |>
           addCircleMarkers(
-            data = sel_school, group = "selected",
+            data = sel, group = "selected",
             radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
             label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-            layerId = sel_school$id
-          ) |>
-            addPolygons(data = tracts_re_add,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = tracts_re_add$tract, group = "school_areas"
-            )
-        
-        selected_school <- sel_school$short_name
-        
-        plotly_school <- plotly_school_data() |>
-          filter(short_name %in% selected_school)
-        
-        # modifying restyle_school_colors to include new red point
-        restyle_school_colors_modify <- restyle_school_colors()
-        restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-        restyle_school_colors(restyle_school_colors_modify)
-        
-        plotly::plotlyProxy("sc_school_plot") |>
-          plotly::plotlyProxyInvoke(
-            method = "restyle",
-            list("marker.color" = list(restyle_school_colors())), list(0)
+            layerId = sel$id
           )
-        
-        sel_school_old(sel_school)
-        }
-      }) |>
-        bindEvent(input$sc_school_map_shape_click)
-    }
-      
-      if (input$school_areas == "Select by Ward") {
-        leafletProxy("sc_school_map") |>
-          addPolygons(data = listed_data()$wards_projected,
-                      color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                      label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                      layerId = listed_data()$wards_projected$ward, group = "school_areas"
-          )
-        
-        observe({
-          event <- input$sc_school_map_shape_click
-          
-          sel_school <- listed_data()$school_points |>
-            filter(ward == event$id)
-          
-          if (nrow(sel_school) > 0) {
-            
-            wards_re_add <- listed_data()$wards_projected |>
-              filter(ward == event$id)
-            
-            leafletProxy("sc_school_map") |>
-              removeShape(event$id) |>
-              addCircleMarkers(
-                data = sel_school, group = "selected",
-                radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
-                label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-                layerId = sel_school$id
-              ) |>
-              addPolygons(data = wards_re_add,
-                          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                          label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                          layerId = wards_re_add$ward, group = "school_areas"
-              )
-            
-            selected_school <- sel_school$short_name
-            
-            plotly_school <- plotly_school_data() |>
-              filter(short_name %in% selected_school)
-            
-            # modifying restyle_school_colors to include new red point
-            restyle_school_colors_modify <- restyle_school_colors()
-            restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-            restyle_school_colors(restyle_school_colors_modify)
-            
-            plotly::plotlyProxy("sc_school_plot") |>
-              plotly::plotlyProxyInvoke(
-                method = "restyle",
-                list("marker.color" = list(restyle_school_colors())), list(0)
-              )
-            
-            sel_school_old(sel_school)
-          }
-        }) |>
-          bindEvent(input$sc_school_map_shape_click)
-      }
-      
-      if (input$school_areas == "No") {
-        observe({
-          event <- input$sc_school_map_marker_click
-          
-          
-          sel_school <- listed_data()$school_points |>
-            filter(id == event$id)
-          
-          
-          leafletProxy("sc_school_map") |>
-            addCircleMarkers(
-              data = sel_school, group = "selected",
-              radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
-              label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-              layerId = sel_school$id
-            )
-          
-          selected_school <- sel_school$short_name
-          
-          plotly_school <- plotly_school_data() |>
-            filter(short_name == selected_school)
-          
-          # modifying restyle_school_colors to include new red point
-          restyle_school_colors_modify <- restyle_school_colors()
-          restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-          restyle_school_colors(restyle_school_colors_modify)
-          
-          plotly::plotlyProxy("sc_school_plot") |>
-            plotly::plotlyProxyInvoke(
-              method = "restyle",
-              list("marker.color" = list(restyle_school_colors())), list(0)
-            )
-          
-          sel_school_old(sel_school)
-        }) |>
-          bindEvent(input$sc_school_map_marker_click)
       }
     }) |>
-      bindEvent(input$school_areas)
+      bindEvent(input$sc_school_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    # click a ward to unpick it
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = setdiff(input$sc_school_wards, input$sc_school_map_shape_click$id))
+    }) |>
+      bindEvent(input$sc_school_map_shape_click)
+
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
 
     # school highlight
     observeEvent(plotly::event_data("plotly_click", source = "sc_school"), {
@@ -4701,33 +4717,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       leafletProxy("sc_school_map") |>
         clearGroup("selected") |>
-          clearGroup("school_areas") |>
         addCircleMarkers(
           data = sel_school_old(),
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
           layerId = sel_school_old()$id
         )
-        
-        if (input$school_areas == "Select by Tract") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = listed_data()$tract_areas,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = listed_data()$tract_areas$tract, group = "school_areas"
-            )
-        }
-        
-        if (input$school_areas == "Select by Ward") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = listed_data()$wards_projected,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                        layerId = listed_data()$wards_projected$ward, group = "school_areas"
-            )
-        }
       }
     }) |>
       bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
@@ -4743,6 +4738,60 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
     }) |>
       bindEvent(input$clear_school_selection)
+
+    # splits a label onto two lines
+    wrap2 <- function(x) {
+      spaces <- gregexpr(" ", x)[[1]]
+      cut <- spaces[which.min(abs(spaces - nchar(x) / 2))]
+      paste0(substr(x, 1, cut - 1), "<br>", substr(x, cut + 1, nchar(x)))
+    }
+
+    # room for two-line x labels
+    ax <- list(automargin = TRUE, title = list(standoff = 10))
+
+    # tract matrix
+    output$spm_tract_plot <- plotly::renderPlotly({
+      req(input$spm_tract_n)
+      vars <- c(input$spm_tract_1, input$spm_tract_2, input$spm_tract_3, input$spm_tract_4)[1:as.numeric(input$spm_tract_n)]
+      req(all(vars != ""))
+      d <- listed_data()$data |>
+        st_drop_geometry() |>
+        filter(variable %in% vars) |>
+        select(short_name, variable, estimate) |>
+        pivot_wider(names_from = variable, values_from = estimate, values_fn = mean)
+      plotly::plot_ly(
+        type = "splom",
+        dimensions = lapply(vars, function(v) list(label = wrap2(v), values = d[[v]])),
+        text = d$short_name,
+        marker = list(color = "#8856a7", size = 6),
+        showupperhalf = FALSE, diagonal = list(visible = FALSE)
+      ) |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
+
+    # school matrix, one trace per sector
+    output$spm_school_plot <- plotly::renderPlotly({
+      req(input$spm_school_n)
+      vars <- c(input$spm_school_1, input$spm_school_2, input$spm_school_3, input$spm_school_4)[1:as.numeric(input$spm_school_n)]
+      req(all(vars != ""))
+      d <- listed_data()$school_scatter |>
+        left_join(listed_data()$school_groups, by = "short_name") |>
+        filter(!is.na(school_sector))
+      p <- plotly::plot_ly()
+      for (s in sort(unique(d$school_sector))) {
+        ds <- filter(d, school_sector == s)
+        p <- p |>
+          plotly::add_trace(
+            type = "splom", name = s,
+            dimensions = lapply(vars, function(v) list(label = wrap2(v), values = ds[[v]])),
+            text = ds$short_name,
+            marker = list(size = 6),
+            showupperhalf = FALSE, diagonal = list(visible = FALSE)
+          )
+      }
+      p |>
+        plotly::layout(dragmode = "lasso", xaxis = ax, xaxis2 = ax, xaxis3 = ax)
+    })
     
     # 4.1.7 Mockup Clusters Tab ----
     
@@ -6050,6 +6099,142 @@ platform for public reporting, equitable resource allocation, and data-driven de
           filter(`Measures Outperforming:` >= min_measures) |>
           arrange(desc(`Measures Outperforming:`), School)
       })
+      
+      
+      # clustering update function server ====
+      
+      clustering_results <- reactiveVal(NULL)
+      
+      pts_clustering <- reactive({
+        req(clustering_results())
+        
+        schools_clustered <- as.data.frame(
+          clustering_results()$schools
+        )
+        
+        pts <- st_as_sf(schools_clustering_cleaned_ind)
+        
+        pts <- pts |>
+          select(-any_of("cluster")) |>
+          left_join(
+            schools_clustered |>
+              select(school_code, cluster),
+            by = "school_code"
+          )
+        
+        pts
+        
+      })
+      
+      output$selected_clusters <- renderText({
+        
+        req(clustering_results())
+        
+        clustering_results()$n_clusters
+        
+      })
+      
+      output$silhouette_score <- renderText({
+        
+        req(clustering_results())
+        
+        round(
+          clustering_results()$silhouette,
+          3
+        )
+        
+      })
+      
+      output$silhouette_comparison <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$silhouette_results,
+          options = list(
+            pageLength = 10,
+            dom = "t"
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$cluster_sizes <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$cluster_sizes,
+          options = list(
+            dom = "t"
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      
+      output$demographic_summary <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$demographic_summary,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$outcome_summary <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$outcome_summary,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$kruskal_results <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$kruskal_results,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      
+      output$school_results <- DT::renderDT({
+        
+        req(clustering_results())
+        
+        DT::datatable(
+          clustering_results()$schools,
+          options = list(
+            pageLength = 15,
+            scrollX = TRUE
+          ),
+          rownames = FALSE
+        )
+        
+      })
+      # need to add stuff here to run when the button is clicked but they also need to be able to add csv
   }
 
     # 5.1 Run App ----
