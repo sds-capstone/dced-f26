@@ -105,64 +105,6 @@ summary_stats_cluster <- function(data, variables) {
 css_fix <- "div.info.legend.leaflet-control br {clear: both;}"
 html_fix <- as.character(htmltools::tags$style(type = "text/css", css_fix))
 
-# tract vars for the scatterplot tab dropdowns
-tract_scatter_vars <- c(
-  "Bachelor's or Higher Percentage",
-  "Child Development Centers Per Capita",
-  "Crimes Per Capita in 2025",
-  "Employment Rate Age 20-24",
-  "Employment Rate Age 25-29",
-  "High School Graduation Percentage",
-  "Land Use Diversity Score (0-1)",
-  "Median Household Income",
-  "Parks Per Capita",
-  "Percent 311 Calls Made for Sidewalk Repair",
-  "Percent Buildings of Good Quality",
-  "Percent Foreign-Born",
-  "Percent Homes Built Since 1970",
-  "Percent Households With Broadband Internet",
-  "Percent Households With Work Commute Under 45 Mins",
-  "Percent Housing Units Affordable",
-  "Percent Positive Land Uses",
-  "Percent Sidewalks Within 30 Feet of Streetlight",
-  "Percent Street Area With Bike Lanes",
-  "Percent Tract Alleys and Parking Lots",
-  "Percent Tract Along Safe Route to School",
-  "Percent Tract With Tree Canopy",
-  "Percent Tract Within 1/4 Mile of Trail",
-  "Percent Tract Within 10-Minute Walk of Park",
-  "Percent Tract Within 15-Minute Walk of Banking Institution",
-  "Percent Tract Within 15-Minute Walk of Cash Checking Institution",
-  "Percent Tract Within 15-Minute Walk of Farmers Market",
-  "Percent Tract Within 15-Minute Walk of Fire Station",
-  "Percent Tract Within 15-Minute Walk of Grocery Store",
-  "Percent Tract Within 15-Minute Walk of Health Care Facility",
-  "Percent Tract Within 15-Minute Walk of Healthy Corner Store",
-  "Percent Tract Within 15-Minute Walk of Library",
-  "Percent Tract Within 15-Minute Walk of Liquor Store",
-  "Percent Tract Within 15-Minute Walk of Mental Health Provider",
-  "Percent Tract Within 15-Minute Walk of Metro Station",
-  "Percent Tract Within 15-Minute Walk of Police Department",
-  "Percent Tract Within 15-Minute Walk of Recreation Center",
-  "Percent Tract Within 15-Minute Walk of Wireless Hotspot",
-  "Percent Tract Within 15-Minute Walk to Modernized School",
-  "Percent Tract Within 15-Minute Walk to Playground",
-  "Percent Tract Within 15-Minute Walk to School",
-  "Percent Tract Within 2-Minute Walk of Bus Stop",
-  "Percent Tract Within 2-Minute Walk of School Crossing Guard",
-  "Percent Tract Within 2-Minute Walk of Vacant Lot",
-  "Percent Tract Within 2-Minute Walk of Vacant or Blighted House",
-  "Percent Tract Within 250 Feet of High Injury Network Corridor",
-  "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location",
-  "Percent Tract Within 5-Minute Walk of Restaurant",
-  "Percent Tract Within Floodplain",
-  "Percent Tract in Low Food Access Area",
-  "Percent White Only",
-  "Poverty Rate (%)",
-  "Transit Stops Per Capita",
-  "2024 Voter Turnout (%)"
-)
-
 # school vars
 school_scatter_vars <- c(
   "3rd Grade ELA Scores",
@@ -237,22 +179,6 @@ dme_theme <- bs_theme(
   # red headings
   bs_add_rules("h3, h4 { color: #be1e2e; }")
 
-# all report card students only, by school (dcps and charter)
-
-# school locations- dcps from the shapefile, charters from dc gis
-dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
-  st_transform(4326) |>
-  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-  select(SCHOOL_ID, geometry)
-
-charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = "SCHOOL_ID") |>
-  st_transform(4326) |>
-  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-  select(SCHOOL_ID, geometry)
-
-school_locations <- rbind(dcps_locations, charter_locations) |>
-  distinct(SCHOOL_ID, .keep_all = TRUE)
-
 school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
   transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
   distinct(SCHOOL_ID, .keep_all = TRUE)
@@ -287,7 +213,7 @@ load <- function(new_data) {
   }
   
   # 2.2 Remote Data ----
-    if (new_data == TRUE) {
+    if (new_data) {
       # reading in voter turnout by tract, because the data source won't update itself across different years
       tract_election_geo <- readRDS(here::here("data-files", "dc_turnout_by_tract_2024"))
       
@@ -1341,7 +1267,6 @@ load <- function(new_data) {
       ) |>
       st_as_sf() |>
       select(variable, estimate, short_name, neighborhood, ward, geometry, percent, dollars, pop)
-
     
     # i tried to save everything to data files so make sure it works when u run
     saveRDS(data, file = here::here("data-files", "data"))
@@ -1353,6 +1278,31 @@ load <- function(new_data) {
     saveRDS(econdis_geom, file = here::here("data-files", "econdis_geom"))
     saveRDS(schools_clustering_cleaned_ind, file = here::here("data-files", "schools_clustering_cleaned_ind"))
     }
+  
+  # merging any block data added in future into "block_long" dataset
+  if (file.exists(here::here("data-files", "new_block_data"))) {
+    new_block_data <- readRDS(here::here("data-files", "new_block_data"))
+    data <- rbind(data, new_block_data)
+  }
+  
+  # merging any tract data added in future into "data" dataset
+  if (file.exists(here::here("data-files", "new_tract_data"))) {
+    new_tract_data <- readRDS(here::here("data-files", "new_tract_data"))
+    data <- rbind(data, new_tract_data)
+  }
+  
+  if (file.exists(here::here("data-files", "new_school_data"))) {
+    
+    new_school_data <- readRDS(here::here("data-files", "new_school_data"))
+    
+    # adding dollars = FALSE column and removing tract column for the purpose of merging with "data"
+    new_school_data2 <- new_school_data |>
+      mutate(dollars = FALSE) |>
+      select(!c(tract, SCHOOL_ID))
+    
+    # rbinding "new_school_data2" with "data" to consolidate all school data in one place
+    data <- rbind(data, new_school_data2)
+  }
   
   pts <- st_as_sf(schools_clustering_cleaned_ind)
   
@@ -1463,6 +1413,18 @@ load <- function(new_data) {
   # scatter + map tabs
   school_all <- rbind(school_indicators, school_grad, school_inb)
   
+  if (file.exists(here::here("data-files", "new_school_data"))) {
+    
+    # merging any school data added in future into "school_all" dataset
+    
+    new_school_data <- readRDS(here::here("data-files", "new_school_data"))
+    # rbinding new_school_data with school_all after removing unneeded columns from new_school_data
+    new_school_data1 <- new_school_data |>
+      select(!c(pop, land_area))
+    
+    school_all <- rbind(school_all, new_school_data1)
+  }
+  
   # school scatter data
   school_scatter <- school_all |>
     st_drop_geometry() |>
@@ -1523,7 +1485,8 @@ load <- function(new_data) {
     school_scatter = school_scatter,
     school_points = school_points,
     area_choices = area_choices,
-    school_groups = school_groups
+    school_groups = school_groups,
+    wards_projected = wards_projected
     )
   )
 }
@@ -1556,206 +1519,16 @@ illustrate variations in opportunity and offers statistical analysis tools that 
 evaluate how targeted policy interventions can close gaps in opportunity, providing a localized
 platform for public reporting, equitable resource allocation, and data-driven decision-making."),
         tags$p(""),
-        fluidRow(
-          column(
-            width = 6,
-            tags$h3("Tract-Level Data:"),
-            wellPanel(
-              style = "border-width: 2px; border-color: black; background-color: white",
-              tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections:"),
-              tags$p(""),
-              wellPanel(
-                style = "border-width: 3px; border-color: #194d4d; background-color: white",
-                tags$b("Open Data DC"),
-                tags$ul(
-                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
-                  tags$li("Land Use Diversity Score (0-1)"),
-                  tags$li("Percent Positive Land Uses"),
-                  tags$li("Parks Per Capita"),
-                  tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
-                  tags$li("Transit Stops Per Capita"),
-          
-                )
-              ),
-              wellPanel(
-                style = "border-width: 3px; border-color: #0a3308; background-color: white",
-                tags$b("American Community Survey (ACS):"),
-                tags$ul(
-                  tags$li("Percent Foreign-Born"),
-                  tags$li("Percent White Only"),
-                  tags$li("Poverty Rate (%)"),
-                  tags$li("Median Household Income"),
-                  tags$li("Median Rent"),
-                  tags$li("Nursery School and Preschool Enrollment"),
-                  tags$li("Kindergarten Enrollment"),
-                  tags$li("Employment Rate Age 20-24"),
-                  tags$li("Employment Rate Age 25-29"),
-                  tags$li("High School Graduation Percentage"),
-                  tags$li("Bachelor's or Higher Percentage")
-                  
-                )
-              ),
-              wellPanel(
-                style = "border-width: 3px; border-color: #401155; background-color: white",
-                tags$b("Built Environment Indicators (ACS):"),
-                tags$p(""),
-                tags$i("Access to School"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk to School"),
-                  tags$li("Percent Tract Within 15-Minute Walk to Modernized School"),
-                  tags$li("Percent Tract Within 2-Minute Walk of School Crossing Guard"),
-                  tags$li("Percent Tract Along Safe Route to School")
-                ),
-                tags$i("Parks & Recreation Access"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk to Playground"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Recreation Center"),
-                  tags$li("Percent Tract Within 10-Minute Walk of Park"),
-                  tags$li("Percent Tract Within ¼ Mile of Trail")
-                ),
-                tags$i("Safety & Wellness"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk of Health Care Facility"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Mental Health Provider"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Police Department"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Fire Station"),
-                  tags$li("Percent Tract Within 250 Feet of High Injury Network Corridor"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Liquor Store"),
-                ),
-                tags$i("Access to Transit"),
-                tags$ul(
-                  tags$li("Percent Tract Within 2-Minute Walk of Bus Stop"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Metro Station"),
-                  tags$li("Percent Tract Within 5-Minute Walk of Capital Bikeshare Location"),
-                  tags$li("Percent Street Area With Bike Lanes"),
-                  tags$li("Percent Households With Work Commute Under 45 Mins")
-                ),
-                tags$i("Public Safety & Tract Infrastructure"),
-                tags$ul(
-                  tags$li("Percent Buildings of Good Quality"),
-                  tags$li("Percent Homes Built Since 1970"),
-                  tags$li("Percent 311 Calls Made for Sidewalk Repair"),
-                  tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
-                  tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
-                  tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
-                  tags$li("Percent Tracts Alleys and Parking Lots")
-                ),
-                tags$i("Digital Access & Educational Resources"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk of Library"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Wireless Hotspot"),
-                  tags$li("Percent Households With Broadband Internet")
-                ),
-                tags$i("Economic & Financial Access"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk of Banking Institution"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Cash Checking Institution"),
-                  tags$li("Percent Housing Units Affordable")
-                ),
-                tags$i("Food Access"),
-                tags$ul(
-                  tags$li("Percent Tract Within 15-Minute Walk of Farmers Market"),
-                  tags$li("Percent Tract Within 5-Minute Walk of Restaurant"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Grocery Store"),
-                  tags$li("Percent Tract in Low Food Access Area"),
-                  tags$li("Percent Tract Within 15-Minute Walk of Healthy Corner Store"),
-                ),
-                tags$i("Climate Resilience"),
-                tags$ul(
-                  tags$li("Percent Tract With Tree Canopy"),
-                  tags$li("Percent Tract Within Floodplain")
-                )
-              ),
-              wellPanel(
-                style = "border-width: 3px; border-color: #7a4b00; background-color: white",
-                tags$b("DC Board of Elections"),
-                tags$ul(
-                  tags$li("2024 Voter Turnout (%)"),
-                  
-                )
-              ),
-            ),
-        
-          ),
-          column(
-            width = 6,
-            tags$h3("Point Data"),
-            wellPanel(
-              style = "border-width: 2px; border-color: black; background-color: white",
-              tags$b("Office of the State Superintendent of Education:"),
-              tags$p(""),
-              wellPanel(
-                style = "border-width: 3px; border-color: #1d497d; background-color: white",
-                tags$b("Attendance (D.C. School Level):"),
-                tags$ul(
-                  tags$li("Chronic Absenteeism Rate"),
-                  tags$li("Pre-K Chronic Absenteeism Rate"),
-                  tags$li("Attendance Growth"),
-                )
-              ),
-              wellPanel(
-                style = "border-width: 2px; border-color: #c0504d; background-color: white",
-                tags$b("Classroom Metrics (D.C. School Level):"),
-                tags$ul(
-                  tags$li("CLASS Framework - Pre-K Classroom Organization"),
-                  tags$li("CLASS Framework - Pre-K Emotional Support"),
-                  tags$li("CLASS Framework - Pre-K Instructional Support"),
-                  tags$li("3rd Grade ELA Scores"),
-                  tags$li("8th Grade Math Scores"),
-                  tags$li("School Level Economic Disadvantage")
-                )
-              ),
-              wellPanel(
-                style = "border-width: 2px; border-color: #401155; background-color: white",
-                tags$b("Grad and Postgrad Outcomes:"),
-                tags$ul(
-                  tags$li("Four-Year Graduation Rate"),
-                  tags$li("Five-Year Graduation Rate"),
-                  tags$li("6-Month Postsecondary Enrollment"),
-                  tags$li("12-Month Postsecondary Enrollment")
-                )
-              )
-            ),
-            wellPanel(
-              style = "border-width: 2px; border-color: black; background-color: white",
-              tags$b("Open Data D.C.:"),
-              tags$p(""),
-              wellPanel(
-                style = "border-width: 2px; border-color: #194d4d; background-color: white",
-                tags$b("Point and Polygon Data:"),
-                tags$p(""),
-                tags$ul(
-                  tags$li("% of Students Chronically Absent by School"),
-                  tags$li("2024 Air Quality Monitoring Sites"),
-                  tags$li("Parks and Recreation Locations")
-                )
-              )
-            ),
-            wellPanel(
-              style = "border-width: 2px; border-color: #0a3308; background-color: white",
-              tags$b("School Profiles DC:"),
-              tags$ul(
-                tags$li("Percent In-Boundary Students")
-              )
-            ),
-                tags$b("Block Level Data:"),
-                wellPanel(
-                  style = "border-width: 2px; border-color: #7a4b00; background-color: white",
-                  tags$b("2020 Census Data:"),
-                  tags$p(""),
-                  tags$ul(
-                    tags$li("Total Population"),
-                    tags$li("Percent White Alone"),
-                    tags$li("Percent Black Alone"),
-                    tags$li("Percent Asian Alone"),
-                    tags$li("Percent Renter Occupied"),
-                    tags$li("Percent Owner Occupied")
-                  )
-                )
-              )
+        fluidRow(uiOutput("tract_data"),
+                 column(
+                   width = 6,
+                   tags$h3("Point Data:"),
+                   uiOutput("point_data"),
+                   tags$h3("Block Data:"),
+                   uiOutput("block_data")
+                 )
         )
-          ),
+        ),
       
       # 3.2.1 Side by Side Map Comparison 
       tabPanel(
@@ -1786,33 +1559,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 width = 6,
                 wellPanel(
                   style = "border-width: 3px; border-color: black; background-color: white",
-                  tags$h4("School Level Data"),
-                  radioButtons(
-                    inputId = "var_left",
-                    label = "",
-                    choiceNames = list(
-                      tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
-                      tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
-                      tags$span("Attendance Growth Rate", style = "color: #1d497d"),
-                      tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
-                      tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
-                      tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
-                      tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
-                      tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
-                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
-                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
-                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
-                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
-                      tags$span("Percent In-Boundary Students", style = "color: #0a3308")
-                    ),
-                    choiceValues = c(
-                      "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
-                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
-                      "Percent In-Boundary Students"
-                    )
-                  )
+                  tags$h4("School-Level Data"),
+                  uiOutput("school_buttons_left")
                 )
               ),
               
@@ -1821,82 +1569,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 wellPanel(
                   style = "border-width: 3px; border-color: black; background-color: white",
                   tags$h4("Tract-Level Data"),
-                  navset_bar(
-                    nav_menu(
-                      title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Civic Engagement", style = "color: green"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
-                    ),
-                    nav_panel(title = tags$b("Built Environment Indicators")),
-                    nav_menu(
-                      title = tags$i("Access to School", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Parks & Recreation Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Safety & Wellness", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Access to Transit", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Economic & Financial Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Food Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Climate Resilience", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
-                    ),
-                    nav_menu(
-                      title = tags$b("Point Data Overlays", style = "color: #1d497d"),
-                      nav_item(radioButtons(
-                        label = "", inputId = "var_left", selected = character(0),
-                        choices = c(
-                          "Chronic Absenteeism Rates by School",
-                          "2024 Air Quality Monitoring Sites",
-                          "Parks and Recreation Locations"
-                        ),
-                        inline = TRUE
-                      ))
-                    ),
-                    navbar_options = navbar_options(bg = "white")
-                  )
+                  uiOutput("tract_vars_left")
                 )
               )
             )
@@ -1922,33 +1595,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 width = 6,
                 wellPanel(
                   style = "border-width: 3px; border-color: black; background-color: white",
-                  tags$h4("School Level Data"),
-                  radioButtons(
-                    inputId = "var_right",
-                    label = "",
-                    choiceNames = list(
-                      tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
-                      tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
-                      tags$span("Attendance Growth Rate", style = "color: #1d497d"),
-                      tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
-                      tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
-                      tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
-                      tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
-                      tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
-                      tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
-                      tags$span("Four-Year Graduation Rate", style = "color: #401155"),
-                      tags$span("Five-Year Graduation Rate", style = "color: #401155"),
-                      tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
-                      tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
-                      tags$span("Percent In-Boundary Students", style = "color: #0a3308")
-                    ),
-                    choiceValues = c(
-                      "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
-                      "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
-                      "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
-                      "Percent In-Boundary Students"
-                    )
-                  )
+                  tags$h4("School-Level Data"),
+                  uiOutput("school_buttons_right")
                 )
               ),
               
@@ -1956,83 +1604,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 width = 6,
                 wellPanel(
                   style = "border-width: 3px; border-color: black; background-color: white",
-                  tags$h4("Tract Level Data"),
-                  navset_bar(
-                    nav_menu(
-                      title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
-                    ),
-                    nav_menu(
-                      title = tags$b("Civic Engagement", style = "color: green"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
-                    ),
-                    nav_panel(title = tags$b("Built Environment Indicators")),
-                    nav_menu(
-                      title = tags$i("Access to School", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Parks & Recreation Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Safety & Wellness", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Access to Transit", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Economic & Financial Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Food Access", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
-                    ),
-                    nav_menu(
-                      title = tags$i("Climate Resilience", style = "color: #401155"),
-                      nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
-                    ),
-                    nav_menu(
-                      title = tags$b("Point Data Overlays", style = "color: #1d497d"),
-                      nav_item(radioButtons(
-                        label = "", inputId = "var_right", selected = character(0),
-                        choices = c(
-                          "Chronic Absenteeism Rates by School",
-                          "2024 Air Quality Monitoring Sites",
-                          "Parks and Recreation Locations"
-                        ),
-                        inline = TRUE
-                      ))
-                    ),
-                    navbar_options = navbar_options(bg = "white")
-                  )
+                  tags$h4("Tract-Level Data"),
+                  uiOutput("tract_vars_right")
                 )
               )
             )
@@ -2095,11 +1668,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
         fluidRow(
           column(
             width = 6,
-            selectInput("sc_tract_x", "X-Variable", choices = tract_scatter_vars, selected = "Poverty Rate (%)")
+            uiOutput("select_tract_x")
           ),
           column(
             width = 6,
-            selectInput("sc_tract_y", "Y-Variable", choices = tract_scatter_vars, selected = "Median Household Income")
+            uiOutput("select_tract_y")
           )
         ),
         # scatter on left, map on right
@@ -2132,6 +1705,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
           column(
             width = 4,
             selectInput("sc_school_y", "Y-Variable", choices = school_scatter_vars, selected = "Chronic Absenteeism Rates by School")
+          ),
+          column(
+            width = 4,
+            uiOutput({
+            "school_tracts_y"
+            })
           ),
           column(
             width = 4,
@@ -2181,7 +1760,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                                    choices = cluster_var,
                                    selected = "All Clusters"
                        ))),
-                   "Hierarchical clustering identified 4 demographic clusters in D.C. school-level data. Each of these clusters can be visualized on the map below. Using the `Cluster to Visualize tab`, you can click on specific clusters to examine them more closely.",
+                   "Hierarchical clustering identified 4 demographic clusters in D.C. school-level data. Each of these clusters can be visualized on the map below. Using the", tags$i("Cluster to Visualize"), "dropdown, you can click on specific clusters to examine them more closely.",
                    br(),
                    uiOutput("cluster_details"),
                    leafletOutput("clusters_map", height = "450px"),
@@ -2261,7 +1840,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 8,
                        h5(tags$b("Section 3.1: Individual School Performance")),
-                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe its fluctuations between different schools. You can click on individual schools on the map or graph to highlight its position on both.")
                        
                      ),
                      column(
@@ -2315,7 +1894,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    ),
                    br(),
                    h5(tags$b("Section 3.3: Suggested Future Directions")),
-                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   h6("Below are schools that are outpeforming its demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
                    br(),
                    h6("Schools outperforming on 3 or more measures:"),
                    tableOutput("cluster1_mutlti_outperformers"),
@@ -2357,7 +1936,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 8,
                        h5(tags$b("Section 4.1: Individual School Performance")),
-                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe its fluctuations between different schools. You can click on individual schools on the map or graph to highlight its position on both.")
                        
                      ),
                      column(
@@ -2411,7 +1990,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    ),
                    br(),
                    h5(tags$b("Section 4.3: Suggested Future Directions")),
-                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   h6("Below are schools that are outpeforming its demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
                    br(),
                    h6("Schools outperforming on 3 or more measures:"),
                    tableOutput("cluster2_mutlti_outperformers"),
@@ -2446,7 +2025,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 8,
                        h5(tags$b("Section 5.1: Individual School Performance")),
-                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe its fluctuations between different schools. You can click on individual schools on the map or graph to highlight its position on both.")
                        
                      ),
                      column(
@@ -2500,7 +2079,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    ),
                    br(),
                    h5(tags$b("Section 5.3: Suggested Future Directions")),
-                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   h6("Below are schools that are outpeforming its demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
                    br(),
                    h6("Schools outperforming on 3 or more measures:"),
                    tableOutput("cluster3_mutlti_outperformers"),
@@ -2534,7 +2113,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 8,
                        h5(tags$b("Section 6.1: Individual School Performance")),
-                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe it's fluctuations between different schools. You can click on individual schools on the map or graph to highlight it's position on both.")
+                       h6("Now, we can visualize individual schools across each educational attainment category. Select an educational attainment variable below and observe its fluctuations between different schools. You can click on individual schools on the map or graph to highlight its position on both.")
                        
                      ),
                      column(
@@ -2588,7 +2167,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    ),
                    br(),
                    h5(tags$b("Section 6.3: Suggested Future Directions")),
-                   h6("Below are schools that are outpeforming it's demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
+                   h6("Below are schools that are outpeforming its demographic peers in 3 or more measures of education attainment. We suggest looking into the programs, policies, teaching, etc to see what is needed to help improve other schools with similar demographics."),
                    br(),
                    h6("Schools outperforming on 3 or more measures:"),
                    tableOutput("cluster4_mutlti_outperformers"),
@@ -2607,8 +2186,28 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           
         )
-      )
+      ),
+      tabPanel("Next Steps",
+      tags$b("As next steps, we recommend the following:"),
+        tags$ul(
+          tags$li("Speaking with faculty, students, and parents involved in the outperforming schools listed in the", tags$i("Demographic Clustering"), "tab to determine potential policies and practices they employ which could lead to their unusually positive academic outcomes compared to their demographic peers. Such policies and practices could then be implemented in demographic peer schools to potentially bolster their educational achievement."),
+          tags$li(paste("To import additional tract or school data for display in the", tags$i("Side by Side Map Comparison"), "and", tags$i("Scatterplot Comparisons"), "tabs, additional block data for display in the", tags$i("Side by Side Map Comparison"), "tab, or additional block-level data for display in the", tags$i("Block/Neighborhood/School Breakdown"), "tab, use the corresponding file input button below.")
+        )
+      ),
+      fileInput("new_tract_data", "Upload new tract data", accept = ".csv"),
+      "Please note: tract data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census tract, formatted like `Census Tract 1.01`), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars).",
+      textOutput("tract_error"),
+      fileInput("new_school_data", "Upload new school data", accept = ".csv"),
+      "Please note: school data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `SCHOOL_ID` (the DCPS school ID), and `percent` (a boolean value indicating whether or not `estimate` is a percentage).",
+      textOutput("school_error"),
+      fileInput("new_point_data", "Upload new point data", accept = ".csv"),
+      "Please note: point data must be in CSV format and must contain columns entitled `variable` (the variable name, like 'Air Quality'; this should be the same across all rows, unless you are uploading data for multiple variables at once), `estimate` (the value associated with the variable for each location), `short_name` (the name of the location), `latitude` (the latitude coordinate in WGS 84), and `longitude` (the longitude coordinate in WGS 84).",
+      textOutput("point_error"),
+      fileInput("new_block_data", "Upload new block-level data", accept = ".csv"),
+      "Please note: block data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census block, formatted like `Block 110010015004006`), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars).",
+      textOutput("block_error")
     ))
+  )
   
   
   # reactive function, will continue changes
@@ -2622,14 +2221,905 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # setting a reactive value where data reloads when a button is pressed
     listed_data <- reactive({
       if (input$load_data > 0) {
-      data_return <- load(new_data = TRUE)
-        } else {
+        data_return <- load(new_data = TRUE)
+      } else {
         data_return <- load(new_data = FALSE)
-        }
+      }
       return(data_return)
       
     }) |>
       bindEvent(input$load_data, ignoreNULL = FALSE)
+    
+    # adding new tract data to existing datasets when applicable
+    observe({
+      
+      if (!is.null(input$new_tract_data)) {
+      
+      new_data_path <- input$new_tract_data
+      
+      req(input$new_tract_data)
+      
+      new_tract_data <- read.csv(new_data_path$datapath)
+      
+      error_tract <- FALSE
+      
+        # rendering text if incorrect tract input is provided
+        output$tract_error <- renderText({
+          
+            if ((!("variable" %in% colnames(new_tract_data))) | (!("estimate" %in% colnames(new_tract_data))) | (!("short_name" %in% colnames(new_tract_data))) | (!("percent" %in% colnames(new_tract_data))) | (!("dollars" %in% colnames(new_tract_data)))) {
+              "This input is not valid. Ensure that column names match those outlined above."
+              error_tract <<- TRUE
+            } else if (!is.logical(new_tract_data$percent) | !is.logical(new_tract_data$dollars)) {
+              "This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only."
+              error_tract <<- TRUE
+            } else if (FALSE %in% (new_tract_data$short_name %in% readRDS(here::here("data-files", "tracts_all"))$short_name)) {
+              "Not all tract names in `short_name` are valid. Ensure you follow the naming format described above, and only use tracts within D.C."
+              error_tract <<- TRUE
+            }
+        })
+        
+        if (error_tract == FALSE) {
+        
+        tracts_all <- readRDS(here::here("data-files", "tracts_all"))
+        
+        # ensuring that variable formatting is correct
+        new_tract_data <- new_tract_data |>
+          mutate(estimate = as.numeric(estimate))
+        
+        new_tract_data <- right_join(tracts_all, new_tract_data)
+        
+        if (file.exists(here::here("data-files", "new_tract_data"))) {
+          new_tract_data <- rbind(readRDS(here::here("data-files", "new_tract_data")), new_tract_data)
+        }
+        
+        saveRDS(new_tract_data, here::here("data-files", "new_tract_data"))
+        }
+      }
+      
+      # editing introduction page when new data are added in
+      output$tract_data <- renderUI({
+        if (!file.exists(here::here("data-files", "new_tract_data"))) {
+          column(
+            width = 6,
+            tags$h3("Tract-Level Data:"),
+            wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections:"),
+              tags$p(""),
+              wellPanel(
+                style = "border-width: 3px; border-color: #194d4d; background-color: white",
+                tags$b("Open Data DC"),
+                tags$ul(
+                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
+                  tags$li("Land Use Diversity Score (0-1)"),
+                  tags$li("Percent Positive Land Uses"),
+                  tags$li("Parks Per Capita"),
+                  tags$li("Child Development Centers Per Capita"),
+                  tags$li("Crimes Per Capita in 2025"),
+                  tags$li("Transit Stops Per Capita"),
+                  
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #0a3308; background-color: white",
+                tags$b("American Community Survey (ACS)"),
+                tags$ul(
+                  tags$li("Percent Foreign-Born"),
+                  tags$li("Percent White Only"),
+                  tags$li("Poverty Rate (%)"),
+                  tags$li("Median Household Income"),
+                  tags$li("Median Rent"),
+                  tags$li("Nursery School and Preschool Enrollment"),
+                  tags$li("Kindergarten Enrollment"),
+                  tags$li("Employment Rate Age 20-24"),
+                  tags$li("Employment Rate Age 25-29"),
+                  tags$li("High School Graduation Percentage"),
+                  tags$li("Bachelor's or Higher Percentage")
+                  
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #401155; background-color: white",
+                tags$b("Built Environment Indicators (ACS)"),
+                tags$p(""),
+                tags$i("Access to School"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk to School"),
+                  tags$li("Percent Tract Within 15-Minute Walk to Modernized School"),
+                  tags$li("Percent Tract Within 2-Minute Walk of School Crossing Guard"),
+                  tags$li("Percent Tract Along Safe Route to School")
+                ),
+                tags$i("Parks & Recreation Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk to Playground"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Recreation Center"),
+                  tags$li("Percent Tract Within 10-Minute Walk of Park"),
+                  tags$li("Percent Tract Within ¼ Mile of Trail")
+                ),
+                tags$i("Safety & Wellness"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Health Care Facility"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Mental Health Provider"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Police Department"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Fire Station"),
+                  tags$li("Percent Tract Within 250 Feet of High Injury Network Corridor"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Liquor Store"),
+                ),
+                tags$i("Access to Transit"),
+                tags$ul(
+                  tags$li("Percent Tract Within 2-Minute Walk of Bus Stop"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Metro Station"),
+                  tags$li("Percent Tract Within 5-Minute Walk of Capital Bikeshare Location"),
+                  tags$li("Percent Street Area With Bike Lanes"),
+                  tags$li("Percent Households With Work Commute Under 45 Mins")
+                ),
+                tags$i("Public Safety & Tract Infrastructure"),
+                tags$ul(
+                  tags$li("Percent Buildings of Good Quality"),
+                  tags$li("Percent Homes Built Since 1970"),
+                  tags$li("Percent 311 Calls Made for Sidewalk Repair"),
+                  tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
+                  tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
+                  tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
+                  tags$li("Percent Tracts Alleys and Parking Lots")
+                ),
+                tags$i("Digital Access & Educational Resources"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Library"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Wireless Hotspot"),
+                  tags$li("Percent Households With Broadband Internet")
+                ),
+                tags$i("Economic & Financial Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Banking Institution"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Cash Checking Institution"),
+                  tags$li("Percent Housing Units Affordable")
+                ),
+                tags$i("Food Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Farmers Market"),
+                  tags$li("Percent Tract Within 5-Minute Walk of Restaurant"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Grocery Store"),
+                  tags$li("Percent Tract in Low Food Access Area"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Healthy Corner Store"),
+                ),
+                tags$i("Climate Resilience"),
+                tags$ul(
+                  tags$li("Percent Tract With Tree Canopy"),
+                  tags$li("Percent Tract Within Floodplain")
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #7a4b00; background-color: white",
+                tags$b("DC Board of Elections"),
+                tags$ul(
+                  tags$li("2024 Voter Turnout (%)"),
+                  
+                )
+              )
+            )
+          )
+        } else {
+          column(
+            width = 6,
+            tags$h3("Tract-Level Data:"),
+            wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("American Community Survey, Open Data D.C., & D.C. Board of Elections:"),
+              tags$p(""),
+              wellPanel(
+                style = "border-width: 3px; border-color: #194d4d; background-color: white",
+                tags$b("Open Data DC"),
+                tags$ul(
+                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
+                  tags$li("Land Use Diversity Score (0-1)"),
+                  tags$li("Percent Positive Land Uses"),
+                  tags$li("Parks Per Capita"),
+                  tags$li("Child Development Centers Per Capita"),
+                  tags$li("Crimes Per Capita in 2025"),
+                  tags$li("Transit Stops Per Capita"),
+                  
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #0a3308; background-color: white",
+                tags$b("American Community Survey (ACS)"),
+                tags$ul(
+                  tags$li("Percent Foreign-Born"),
+                  tags$li("Percent White Only"),
+                  tags$li("Poverty Rate (%)"),
+                  tags$li("Median Household Income"),
+                  tags$li("Median Rent"),
+                  tags$li("Nursery School and Preschool Enrollment"),
+                  tags$li("Kindergarten Enrollment"),
+                  tags$li("Employment Rate Age 20-24"),
+                  tags$li("Employment Rate Age 25-29"),
+                  tags$li("High School Graduation Percentage"),
+                  tags$li("Bachelor's or Higher Percentage")
+                  
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #401155; background-color: white",
+                tags$b("Built Environment Indicators (ACS)"),
+                tags$p(""),
+                tags$i("Access to School"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk to School"),
+                  tags$li("Percent Tract Within 15-Minute Walk to Modernized School"),
+                  tags$li("Percent Tract Within 2-Minute Walk of School Crossing Guard"),
+                  tags$li("Percent Tract Along Safe Route to School")
+                ),
+                tags$i("Parks & Recreation Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk to Playground"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Recreation Center"),
+                  tags$li("Percent Tract Within 10-Minute Walk of Park"),
+                  tags$li("Percent Tract Within ¼ Mile of Trail")
+                ),
+                tags$i("Safety & Wellness"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Health Care Facility"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Mental Health Provider"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Police Department"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Fire Station"),
+                  tags$li("Percent Tract Within 250 Feet of High Injury Network Corridor"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Liquor Store"),
+                ),
+                tags$i("Access to Transit"),
+                tags$ul(
+                  tags$li("Percent Tract Within 2-Minute Walk of Bus Stop"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Metro Station"),
+                  tags$li("Percent Tract Within 5-Minute Walk of Capital Bikeshare Location"),
+                  tags$li("Percent Street Area With Bike Lanes"),
+                  tags$li("Percent Households With Work Commute Under 45 Mins")
+                ),
+                tags$i("Public Safety & Tract Infrastructure"),
+                tags$ul(
+                  tags$li("Percent Buildings of Good Quality"),
+                  tags$li("Percent Homes Built Since 1970"),
+                  tags$li("Percent 311 Calls Made for Sidewalk Repair"),
+                  tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
+                  tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
+                  tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
+                  tags$li("Percent Tracts Alleys and Parking Lots")
+                ),
+                tags$i("Digital Access & Educational Resources"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Library"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Wireless Hotspot"),
+                  tags$li("Percent Households With Broadband Internet")
+                ),
+                tags$i("Economic & Financial Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Banking Institution"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Cash Checking Institution"),
+                  tags$li("Percent Housing Units Affordable")
+                ),
+                tags$i("Food Access"),
+                tags$ul(
+                  tags$li("Percent Tract Within 15-Minute Walk of Farmers Market"),
+                  tags$li("Percent Tract Within 5-Minute Walk of Restaurant"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Grocery Store"),
+                  tags$li("Percent Tract in Low Food Access Area"),
+                  tags$li("Percent Tract Within 15-Minute Walk of Healthy Corner Store"),
+                ),
+                tags$i("Climate Resilience"),
+                tags$ul(
+                  tags$li("Percent Tract With Tree Canopy"),
+                  tags$li("Percent Tract Within Floodplain")
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #7a4b00; background-color: white",
+                tags$b("DC Board of Elections"),
+                tags$ul(
+                  tags$li("2024 Voter Turnout (%)"),
+                  
+                )
+              ),
+              wellPanel(
+                style = "border-width: 3px; border-color: #CC0099; background-color: white",
+                tags$b("Added Tract Variables"),
+                HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_tract_data"))$variable), "</li>", collapse = ""), "</ul>"))
+              )
+            )
+          )
+        }
+    })
+      })|>
+      bindEvent(input$new_tract_data, ignoreNULL = FALSE)
+    
+    # adding new block data to existing datasets when applicable
+    observe({
+      
+      if (!is.null(input$new_block_data)) {
+        
+        new_data_path <- input$new_block_data
+        
+        req(input$new_block_data)
+        
+        new_block_data <- read.csv(new_data_path$datapath)
+        
+        # setting error_block to FALSE by default
+        error_block <- FALSE
+        
+        # rendering text if incorrect block input is provided
+        output$block_error <- renderText({
+          
+          if ((!("variable" %in% colnames(new_block_data))) | (!("estimate" %in% colnames(new_block_data))) | (!("short_name" %in% colnames(new_block_data))) | (!("percent" %in% colnames(new_block_data))) | (!("dollars" %in% colnames(new_block_data)))) {
+            "This input is not valid. Ensure that column names match those outlined above."
+            error_block <<- TRUE
+          } else if (!is.logical(new_block_data$percent) | !is.logical(new_block_data$dollars)) {
+            "This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only."
+            error_block <<- TRUE
+          } else if (FALSE %in% (new_block_data$short_name %in% listed_data()$block_long$short_name)) {
+            "Not all block names in `short_name` are valid. Ensure you follow the naming format described above, and only use blocks within D.C."
+            error_block <<- TRUE
+          }
+        })
+        
+        if (error_block == FALSE) {
+          
+          blocks_all <- listed_data()$block_long |>
+            select(!c(variable, estimate)) |>
+            distinct(short_name, keep_all = TRUE)
+          
+          # ensuring that variable formatting is correct
+          new_block_data <- new_block_data |>
+            mutate(estimate = as.numeric(estimate))
+          
+          new_block_data <- right_join(blocks_all, new_block_data)
+          
+          if (file.exists(here::here("data-files", "new_block_data"))) {
+            new_block_data <- rbind(readRDS(here::here("data-files", "new_block_data")), new_block_data)
+          }
+          
+          saveRDS(new_block_data, here::here("data-files", "new_block_data"))
+        }
+      }
+      
+      # editing introduction page when new data are added in
+      output$block_data <- renderUI({
+        if (file.exists(here::here("data-files", "new_block_data"))) {
+          wellPanel(
+            style = "border-width: 2px; border-color: black; background-color: white",
+            wellPanel(
+            style = "border-width: 2px; border-color: #7a4b00; background-color: white",
+            tags$b("2020 Census Data"),
+            tags$p(""),
+            tags$ul(
+              tags$li("Total Population"),
+              tags$li("Percent White Alone"),
+              tags$li("Percent Black Alone"),
+              tags$li("Percent Asian Alone"),
+              tags$li("Percent Renter Occupied"),
+              tags$li("Percent Owner Occupied")
+            )
+          ),
+          wellPanel(
+            style = "border-width: 3px; border-color: #CC0099; background-color: white",
+            tags$b("Added Block Variables"),
+            HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_block_data"))$variable), "</li>", collapse = ""), "</ul>"))
+          )
+          )
+        } else {
+          wellPanel(
+            style = "border-width: 2px; border-color: black; background-color: white",
+            wellPanel(
+              style = "border-width: 2px; border-color: #7a4b00; background-color: white",
+              tags$b("2020 Census Data"),
+              tags$p(""),
+              tags$ul(
+                tags$li("Total Population"),
+                tags$li("Percent White Alone"),
+                tags$li("Percent Black Alone"),
+                tags$li("Percent Asian Alone"),
+                tags$li("Percent Renter Occupied"),
+                tags$li("Percent Owner Occupied")
+              )
+            )
+          )
+        }
+      })
+    })|>
+      bindEvent(input$new_block_data, ignoreNULL = FALSE)
+    
+    
+    # editing introduction page when new data are added in
+    output$point_data <- renderUI({
+      if ((!file.exists(here::here("data-files", "new_school_data"))) & (!file.exists(here::here("data-files", "new_point_data")))) {
+        wellPanel(
+          style = "border-width: 2px; border-color: black; background-color: white",
+            tags$b("Office of the State Superintendent of Education:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 3px; border-color: #1d497d; background-color: white",
+              tags$b("Attendance (D.C. School Level)"),
+              tags$ul(
+                tags$li("Chronic Absenteeism Rate"),
+                tags$li("Pre-K Chronic Absenteeism Rate"),
+                tags$li("Attendance Growth"),
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #c0504d; background-color: white",
+              tags$b("Classroom Metrics (D.C. School Level)"),
+              tags$ul(
+                tags$li("CLASS Framework - Pre-K Classroom Organization"),
+                tags$li("CLASS Framework - Pre-K Emotional Support"),
+                tags$li("CLASS Framework - Pre-K Instructional Support"),
+                tags$li("3rd Grade ELA Scores"),
+                tags$li("8th Grade Math Scores"),
+                tags$li("School Level Economic Disadvantage")
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #401155; background-color: white",
+              tags$b("Grad and Postgrad Outcomes"),
+              tags$ul(
+                tags$li("Four-Year Graduation Rate"),
+                tags$li("Five-Year Graduation Rate"),
+                tags$li("6-Month Postsecondary Enrollment"),
+                tags$li("12-Month Postsecondary Enrollment")
+              )
+            ),
+          tags$b("Open Data D.C.:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 2px; border-color: #194d4d; background-color: white",
+              tags$b("Point and Polygon Data"),
+              tags$p(""),
+              tags$ul(
+                tags$li("2024 Air Quality Monitoring Sites"),
+                tags$li("Parks and Recreation Locations")
+              )
+            ),
+          tags$b("School Profiles DC:"),
+            tags$ul(
+              tags$li("Percent In-Boundary Students")
+            )
+          )
+      } else if ((file.exists(here::here("data-files", "new_school_data"))) & (!file.exists(here::here("data-files", "new_point_data")))) {
+        wellPanel(
+            style = "border-width: 2px; border-color: black; background-color: white",
+            tags$b("Office of the State Superintendent of Education:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 3px; border-color: #1d497d; background-color: white",
+              tags$b("Attendance (D.C. School Level)"),
+              tags$ul(
+                tags$li("Chronic Absenteeism Rate"),
+                tags$li("Pre-K Chronic Absenteeism Rate"),
+                tags$li("Attendance Growth"),
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #c0504d; background-color: white",
+              tags$b("Classroom Metrics (D.C. School Level)"),
+              tags$ul(
+                tags$li("CLASS Framework - Pre-K Classroom Organization"),
+                tags$li("CLASS Framework - Pre-K Emotional Support"),
+                tags$li("CLASS Framework - Pre-K Instructional Support"),
+                tags$li("3rd Grade ELA Scores"),
+                tags$li("8th Grade Math Scores"),
+                tags$li("School Level Economic Disadvantage")
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #401155; background-color: white",
+              tags$b("Grad and Postgrad Outcomes"),
+              tags$ul(
+                tags$li("Four-Year Graduation Rate"),
+                tags$li("Five-Year Graduation Rate"),
+                tags$li("6-Month Postsecondary Enrollment"),
+                tags$li("12-Month Postsecondary Enrollment")
+              )
+            ),
+          tags$b("Open Data D.C.:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 2px; border-color: #194d4d; background-color: white",
+              tags$b("Point and Polygon Data"),
+              tags$p(""),
+              tags$ul(
+                tags$li("2024 Air Quality Monitoring Sites"),
+                tags$li("Parks and Recreation Locations")
+              )
+            ),
+          tags$b("School Profiles DC:"),
+            tags$ul(
+              tags$li("Percent In-Boundary Students")
+            ),
+          tags$b("Added Variables:"),
+          wellPanel(
+            tags$b("D.C. School-Level Data"),
+            style = "border-width: 3px; border-color: #CC0099; background-color: white",
+            HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_school_data"))$variable), "</li>", collapse = ""), "</ul>"))
+          )
+        )
+      } else if ((file.exists(here::here("data-files", "new_school_data"))) & (file.exists(here::here("data-files", "new_point_data")))) {
+         wellPanel(
+              style = "border-width: 2px; border-color: black; background-color: white",
+              tags$b("Office of the State Superintendent of Education:"),
+              tags$p(""),
+              wellPanel(
+                style = "border-width: 3px; border-color: #1d497d; background-color: white",
+                tags$b("Attendance (D.C. School Level)"),
+                tags$ul(
+                  tags$li("Chronic Absenteeism Rate"),
+                  tags$li("Pre-K Chronic Absenteeism Rate"),
+                  tags$li("Attendance Growth"),
+                )
+              ),
+              wellPanel(
+                style = "border-width: 2px; border-color: #c0504d; background-color: white",
+                tags$b("Classroom Metrics (D.C. School Level)"),
+                tags$ul(
+                  tags$li("CLASS Framework - Pre-K Classroom Organization"),
+                  tags$li("CLASS Framework - Pre-K Emotional Support"),
+                  tags$li("CLASS Framework - Pre-K Instructional Support"),
+                  tags$li("3rd Grade ELA Scores"),
+                  tags$li("8th Grade Math Scores"),
+                  tags$li("School Level Economic Disadvantage")
+                )
+              ),
+              wellPanel(
+                style = "border-width: 2px; border-color: #401155; background-color: white",
+                tags$b("Grad and Postgrad Outcomes"),
+                tags$ul(
+                  tags$li("Four-Year Graduation Rate"),
+                  tags$li("Five-Year Graduation Rate"),
+                  tags$li("6-Month Postsecondary Enrollment"),
+                  tags$li("12-Month Postsecondary Enrollment")
+                )
+              ),
+            tags$b("Open Data D.C.:"),
+              tags$p(""),
+              wellPanel(
+                style = "border-width: 2px; border-color: #194d4d; background-color: white",
+                tags$b("Point and Polygon Data"),
+                tags$p(""),
+                tags$ul(
+                  tags$li("2024 Air Quality Monitoring Sites"),
+                  tags$li("Parks and Recreation Locations")
+                )
+              ),
+            tags$b("School Profiles DC:"),
+              tags$ul(
+                tags$li("Percent In-Boundary Students")
+              ),
+            tags$b("Added Variables:"),
+            wellPanel(
+              tags$b("D.C. School-Level Data"),
+              style = "border-width: 3px; border-color: #CC0099; background-color: white",
+              HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_school_data"))$variable), "</li>", collapse = ""), "</ul>"))
+            ),
+            wellPanel(
+              tags$b("D.C. Point Data"),
+              style = "border-width: 3px; border-color: #CC0099; background-color: white",
+              HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_point_data"))$variable), "</li>", collapse = ""), "</ul>"))
+            )
+         )
+      } else if (!(file.exists(here::here("data-files", "new_school_data"))) & (file.exists(here::here("data-files", "new_point_data")))) {
+        wellPanel(
+            style = "border-width: 2px; border-color: black; background-color: white",
+            tags$b("Office of the State Superintendent of Education:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 3px; border-color: #1d497d; background-color: white",
+              tags$b("Attendance (D.C. School Level)"),
+              tags$ul(
+                tags$li("Chronic Absenteeism Rate"),
+                tags$li("Pre-K Chronic Absenteeism Rate"),
+                tags$li("Attendance Growth"),
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #c0504d; background-color: white",
+              tags$b("Classroom Metrics (D.C. School Level)"),
+              tags$ul(
+                tags$li("CLASS Framework - Pre-K Classroom Organization"),
+                tags$li("CLASS Framework - Pre-K Emotional Support"),
+                tags$li("CLASS Framework - Pre-K Instructional Support"),
+                tags$li("3rd Grade ELA Scores"),
+                tags$li("8th Grade Math Scores"),
+                tags$li("School Level Economic Disadvantage")
+              )
+            ),
+            wellPanel(
+              style = "border-width: 2px; border-color: #401155; background-color: white",
+              tags$b("Grad and Postgrad Outcomes"),
+              tags$ul(
+                tags$li("Four-Year Graduation Rate"),
+                tags$li("Five-Year Graduation Rate"),
+                tags$li("6-Month Postsecondary Enrollment"),
+                tags$li("12-Month Postsecondary Enrollment")
+              )
+            ),
+          tags$b("Open Data D.C.:"),
+            tags$p(""),
+            wellPanel(
+              style = "border-width: 2px; border-color: #194d4d; background-color: white",
+              tags$b("Point and Polygon Data"),
+              tags$p(""),
+              tags$ul(
+                tags$li("2024 Air Quality Monitoring Sites"),
+                tags$li("Parks and Recreation Locations")
+              )
+            ),
+          wellPanel(
+            style = "border-width: 2px; border-color: #0a3308; background-color: white",
+            tags$b("School Profiles DC:"),
+            tags$ul(
+              tags$li("Percent In-Boundary Students")
+            )
+          ),
+          tags$b("Added Variables:"),
+          wellPanel(
+            tags$b("D.C. Point Data:"),
+            style = "border-width: 3px; border-color: #CC0099; background-color: white",
+            HTML(paste0("<ul>", paste0("<li>", unique(readRDS(here::here("data-files", "new_point_data"))$variable), "</li>", collapse = ""), "</ul>"))
+          )
+        )
+      }
+    })
+    
+    
+    # adding new point data to existing datasets when applicable
+    observe({
+      
+      if (!is.null(input$new_point_data)) {
+        
+        new_data_path <- input$new_point_data
+        
+        req(input$new_point_data)
+        
+        new_point_data <- read.csv(new_data_path$datapath)
+        
+        
+        # rendering text if incorrect point input is provided
+        output$point_error <- renderText({
+          if ((!("variable" %in% colnames(new_point_data))) | (!("estimate" %in% colnames(new_point_data))) | (!("short_name" %in% colnames(new_point_data))) | (!("latitude" %in% colnames(new_point_data))) | (!("longitude" %in% colnames(new_point_data)))) {
+            "This input is not valid. Ensure that column names match those outlined above."
+          }
+        })
+        
+        # ensuring that variable formatting is correct
+        new_point_data <- new_point_data |>
+          mutate(estimate = as.numeric(estimate), latitude = as.numeric(latitude), longitude = as.numeric(longitude))
+        
+        # converting to shapefile
+        new_point_data <- st_read(new_point_data) |>
+          st_transform(4326) |>
+          st_cast("POINT")
+          
+          # saving the new dataset
+          if (file.exists(here::here("data-files", "new_point_data"))) {
+            new_point_data <- rbind(readRDS(here::here("data-files", "new_point_data")), new_point_data)
+          }
+          
+          saveRDS(new_point_data, here::here("data-files", "new_point_data"))
+        }
+    }) |>
+      bindEvent(input$new_point_data, ignoreNULL = FALSE)
+    
+    
+    # adding new school data to existing datasets when applicable
+    observe({
+      
+      if (!is.null(input$new_school_data)) {
+        
+        new_data_path <- input$new_school_data
+        
+        req(input$new_school_data)
+        
+        new_school_data <- read.csv(new_data_path$datapath)
+        
+        error_school_1 <- FALSE
+        error_school_2 <- FALSE
+        
+        if ((!("variable" %in% colnames(new_school_data))) | (!("estimate" %in% colnames(new_school_data))) | (!("SCHOOL_ID" %in% colnames(new_school_data))) | (!("percent" %in% colnames(new_school_data)))) {
+          error_school_1 <- TRUE
+        } else {
+          
+          # school locations- dcps and charters from dc gis
+          dcps_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = c("SCHOOL_ID", "NAME")) |>
+            st_transform(4326) |>
+            mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+            select(NAME, SCHOOL_ID, geometry)
+          
+          charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = c("SCHOOL_ID", "NAME")) |>
+            st_transform(4326) |>
+            mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+            select(NAME, SCHOOL_ID, geometry)
+          
+          school_locations <- rbind(dcps_locations, charter_locations) |>
+            distinct(SCHOOL_ID, .keep_all = TRUE) |>
+            rename(short_name = NAME)
+          
+          # ensuring that variable formatting is correct
+          new_school_data <- new_school_data |>
+            mutate(estimate = as.numeric(estimate)) |>
+            mutate(SCHOOL_ID = as.integer(SCHOOL_ID))
+          
+          if (FALSE %in% (new_school_data$SCHOOL_ID %in% school_locations$SCHOOL_ID)) {
+            error_school_2 <- TRUE
+          }
+        }
+        
+        print(error_school_1)
+        print(error_school_2)
+        
+        # rendering text if incorrect school input is provided
+        output$school_error <- renderText({
+          if (error_school_1) {
+            error_school <- "This input is not valid. Ensure that column names match those outlined above."
+          }
+          
+          if (error_school_2) {
+            error_school <- "Not all school IDs in `SCHOOL_ID` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset."
+          }
+          return(error_school)
+      })
+          
+          if (error_school_1 == FALSE & error_school_2 == FALSE) {
+          
+          # joining viewer-provided data with existing school data to add school names and geospatial components
+          new_school_data <- right_join(school_locations, new_school_data, by = join_by(SCHOOL_ID))
+          
+          # merging new_school_data with tract info so that all necessary columns are present for the new data to be added to existing datasets
+          tracts_all <- readRDS(here::here("data-files", "tracts_all")) |>
+            rename(tract = short_name)
+          
+          new_school_data <- st_join(new_school_data, tracts_all, join = st_within)
+          
+          if (file.exists(here::here("data-files", "new_school_data"))) {
+            new_school_data <- rbind(readRDS(here::here("data-files", "new_school_data")), new_school_data)
+          }
+          
+          saveRDS(new_school_data, here::here("data-files", "new_school_data"))
+          }
+      }
+    
+    output$school_buttons_left <- renderUI({
+      
+      if (!file.exists(here::here("data-files", "new_school_data"))) {
+      
+      radioButtons(
+        selected = "Chronic Absenteeism Rates by School",
+        inputId = "var_left",
+        label = "",
+        choiceNames = list(
+          tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
+          tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
+          tags$span("Attendance Growth Rate", style = "color: #1d497d"),
+          tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
+          tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
+          tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
+          tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+          tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+          tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+          tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+          tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+          tags$span("Percent In-Boundary Students", style = "color: #0a3308")
+        ),
+        choiceValues = c(
+          "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
+          "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+          "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+          "Percent In-Boundary Students"
+        )
+      )
+      } else {
+        choices_list <- list(
+          tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
+          tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
+          tags$span("Attendance Growth Rate", style = "color: #1d497d"),
+          tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
+          tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
+          tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
+          tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+          tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+          tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+          tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+          tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+          tags$span("Percent In-Boundary Students", style = "color: #0a3308")
+        )
+        
+        new_school_vars <- unique(readRDS(here::here("data-files", "new_school_data"))$variable)
+        
+        for (i in 1:length(new_school_vars)) {
+          choices_list[[14+i]] <- tags$span(new_school_vars[[i]], style = "color: #CC0099")
+        }
+        
+        radioButtons(
+          selected = "Chronic Absenteeism Rates by School",
+          inputId = "var_left",
+          label = "",
+          choiceNames = choices_list,
+          choiceValues = c(
+            "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
+            "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+            "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+            "Percent In-Boundary Students", new_school_vars)
+          )
+      }
+    })|>
+      bindEvent(input$new_school_data, ignoreNULL = FALSE)
+    
+    output$school_buttons_right <- renderUI({
+      if (!file.exists(here::here("data-files", "new_school_data"))) {
+        radioButtons(
+          selected = "Chronic Absenteeism Rates by School",
+          inputId = "var_right",
+          label = "",
+          choiceNames = list(
+            tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
+            tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
+            tags$span("Attendance Growth Rate", style = "color: #1d497d"),
+            tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
+            tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
+            tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
+            tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
+            tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
+            tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+            tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+            tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+            tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+            tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+            tags$span("Percent In-Boundary Students", style = "color: #0a3308")
+          ),
+          choiceValues = c(
+            "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
+            "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+            "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+            "Percent In-Boundary Students"
+          )
+        )
+      } else {
+        choices_list <- list(
+          tags$span("Chronic Absenteeism Rates by School", style = "color: #1d497d"),
+          tags$span("Pre-K Chronic Absenteeism Rate", style = "color: #1d497d"),
+          tags$span("Attendance Growth Rate", style = "color: #1d497d"),
+          tags$span("CLASS Metric - Pre-K Classroom Organization", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Emotional Support", style = "color: #c0504d"),
+          tags$span("CLASS Metric - Pre-K Instructional Support", style = "color: #c0504d"),
+          tags$span("8th Grade Algebra Scores", style = "color: #c0504d"),
+          tags$span("3rd Grade ELA Scores", style = "color: #c0504d"),
+          tags$span("Student Economic Disadvantage", style = "color: #c0504d"),
+          tags$span("Four-Year Graduation Rate", style = "color: #401155"),
+          tags$span("Five-Year Graduation Rate", style = "color: #401155"),
+          tags$span("6-Month Postsecondary Enrollment (2023-24 Graduates)", style = "color: #401155"),
+          tags$span("12-Month Postsecondary Enrollment (2022-23 Graduates)", style = "color: #401155"),
+          tags$span("Percent In-Boundary Students", style = "color: #0a3308")
+        )
+        
+        new_school_vars <- unique(readRDS(here::here("data-files", "new_school_data"))$variable)
+        
+        for (i in 1:length(new_school_vars)) {
+          choices_list[[14+i]] <- tags$span(new_school_vars[[i]], style = "color: #CC0099")
+        }
+        
+        radioButtons(
+          selected = "Chronic Absenteeism Rates by School",
+          inputId = "var_right",
+          label = "",
+          choiceNames = choices_list,
+          choiceValues = c(
+            "Chronic Absenteeism Rates by School", "Pre-K Chronic Absenteeism Rate", "Attendance Growth Rate",
+            "CLASS Metric - Pre-K Classroom Organization", "CLASS Metric - Pre-K Emotional Support", "CLASS Metric - Pre-K Instructional Support", "8th Grade Algebra Scores", "3rd Grade ELA Scores", "Student Economic Disadvantage",
+            "Four-Year Graduation Rate", "Five-Year Graduation Rate", "6-Month Postsecondary Enrollment (2023-24 Graduates)", "12-Month Postsecondary Enrollment (2022-23 Graduates)",
+            "Percent In-Boundary Students", new_school_vars
+          )
+        )
+      }
+    })
+    })
     
     output$data_loading <- renderText({
       if (!(input$load_data > 0)) {
@@ -2725,9 +3215,438 @@ platform for public reporting, equitable resource allocation, and data-driven de
       }
       d
     })
+    
+    output$tract_vars_left <- renderUI({
+      
+      choices_list <- list(
+        tags$span("2024 Air Quality Monitoring Sites"),
+        tags$span("Parks and Recreation Locations")
+      )
+      
+      values_vector <- c("2024 Air Quality Monitoring Sites",
+                         "Parks and Recreation Locations")
+      
+      if (file.exists(here::here("data-files", "new_point_data"))) {
+        
+        new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
+        
+        for (i in 1:length(new_point_vars)) {
+          choices_list[[14+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
+        }
+        
+        values_vector <- c(values_vector, new_point_vars)
+      }
+      
+      if (!file.exists(here::here("data-files", "new_tract_data"))) {
+        navset_bar(
+          nav_menu(
+            title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Demographic Diversity", style = "color: #194d4d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Civic Engagement", style = "color: green"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
+          ),
+          nav_panel(title = tags$b("Built Environment Indicators")),
+          nav_menu(
+            title = tags$i("Access to School", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
+          ),
+          nav_menu(
+            title = tags$i("Parks & Recreation Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
+          ),
+          nav_menu(
+            title = tags$i("Safety & Wellness", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
+          ),
+          nav_menu(
+            title = tags$i("Access to Transit", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
+          ),
+          nav_menu(
+            title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
+          ),
+          nav_menu(
+            title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
+          ),
+          nav_menu(
+            title = tags$i("Economic & Financial Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
+          ),
+          nav_menu(
+            title = tags$i("Food Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
+          ),
+          nav_menu(
+            title = tags$i("Climate Resilience", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
+          ),
+          nav_menu(
+            title = tags$b("Point Data Overlays", style = "color: #1d497d"),
+            nav_item(radioButtons(
+              label = "", inputId = "var_left", selected = character(0),
+              choiceNames = choices_list,
+              choiceValues = values_vector,
+              inline = TRUE
+            ))
+          ),
+          navbar_options = navbar_options(bg = "white")
+        )
+      } else {
+        navset_bar(
+          nav_menu(
+            title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Demographic Diversity", style = "color: #194d4d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Civic Engagement", style = "color: green"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
+          ),
+          nav_panel(title = tags$b("Built Environment Indicators")),
+          nav_menu(
+            title = tags$i("Access to School", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
+          ),
+          nav_menu(
+            title = tags$i("Parks & Recreation Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
+          ),
+          nav_menu(
+            title = tags$i("Safety & Wellness", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
+          ),
+          nav_menu(
+            title = tags$i("Access to Transit", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
+          ),
+          nav_menu(
+            title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
+          ),
+          nav_menu(
+            title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
+          ),
+          nav_menu(
+            title = tags$i("Economic & Financial Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
+          ),
+          nav_menu(
+            title = tags$i("Food Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
+          ),
+          nav_menu(
+            title = tags$i("Climate Resilience", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
+          ),
+          nav_menu(
+            title = tags$b("Added Tract Variables", style = "color:#CC0099"),
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = unique(readRDS(here::here("data-files", "new_tract_data"))$variable)))
+          ),
+          nav_menu(
+            title = tags$b("Point Data Overlays", style = "color: #1d497d"),
+            nav_item(radioButtons(
+              label = "", inputId = "var_left", selected = character(0),
+              choiceNames = choices_list,
+              choiceValues = values_vector,
+              inline = TRUE
+            ))
+          ),
+          navbar_options = navbar_options(bg = "white")
+        )
+      }
+    }) |>
+      bindEvent(input$new_tract_data, ignoreNULL = FALSE)
+    
+    output$tract_vars_right <- renderUI({
+        
+        choices_list <- list(
+          tags$span("2024 Air Quality Monitoring Sites"),
+          tags$span("Parks and Recreation Locations")
+        )
+        
+        values_vector <- c("2024 Air Quality Monitoring Sites",
+                           "Parks and Recreation Locations")
+        
+        if (!file.exists(here::here("data-files", "new_point_data"))) {
+        
+        new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
+        
+        for (i in 1:length(new_point_vars)) {
+          choices_list[[14+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
+        }
+        
+        values_vector <- c(values_vector, new_point_vars)
+        }
+      
+      if (!file.exists(here::here("data-files", "new_tract_data"))) {
+      navset_bar(
+        nav_menu(
+          title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
+        ),
+        nav_menu(
+          title = tags$b("Demographic Diversity", style = "color: #194d4d"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+        ),
+        nav_menu(
+          title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
+        ),
+        nav_menu(
+          title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+        ),
+        nav_menu(
+          title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
+        ),
+        nav_menu(
+          title = tags$b("Civic Engagement", style = "color: green"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
+        ),
+        nav_panel(title = tags$b("Built Environment Indicators")),
+        nav_menu(
+          title = tags$i("Access to School", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
+        ),
+        nav_menu(
+          title = tags$i("Parks & Recreation Access", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
+        ),
+        nav_menu(
+          title = tags$i("Safety & Wellness", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
+        ),
+        nav_menu(
+          title = tags$i("Access to Transit", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
+        ),
+        nav_menu(
+          title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
+        ),
+        nav_menu(
+          title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
+        ),
+        nav_menu(
+          title = tags$i("Economic & Financial Access", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
+        ),
+        nav_menu(
+          title = tags$i("Food Access", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
+        ),
+        nav_menu(
+          title = tags$i("Climate Resilience", style = "color: #401155"),
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
+        ),
+        nav_menu(
+          title = tags$b("Point Data Overlays", style = "color: #1d497d"),
+          nav_item(radioButtons(
+            label = "", inputId = "var_right", selected = character(0),
+            choiceNames = choices_list,
+            choiceValues = values_vector,
+            inline = TRUE
+          ))
+        ),
+        navbar_options = navbar_options(bg = "white")
+      )
+      } else {
+        navset_bar(
+          nav_menu(
+            title = tags$b("Economic Opportunity & Housing Affordability", style = "color: #0a3308"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Poverty Rate (%)", "Median Household Income"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Demographic Diversity", style = "color: #194d4d"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Employment Rate Age 20-24", "Employment Rate Age 25-29", "High School Graduation Percentage", "Bachelor's or Higher Percentage"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Child Development Centers Per Capita", "Transit Stops Per Capita"), inline = TRUE))
+          ),
+          nav_menu(
+            title = tags$b("Civic Engagement", style = "color: green"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = "2024 Voter Turnout (%)", inline = TRUE))
+          ),
+          nav_panel(title = tags$b("Built Environment Indicators")),
+          nav_menu(
+            title = tags$i("Access to School", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to School", "Percent Tract Within 15-Minute Walk to Modernized School", "Percent Tract Within 2-Minute Walk of School Crossing Guard", "Percent Tract Along Safe Route to School")))
+          ),
+          nav_menu(
+            title = tags$i("Parks & Recreation Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk to Playground", "Percent Tract Within 15-Minute Walk of Recreation Center", "Percent Tract Within 10-Minute Walk of Park", "Percent Tract Within 1/4 Mile of Trail")))
+          ),
+          nav_menu(
+            title = tags$i("Safety & Wellness", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Health Care Facility", "Percent Tract Within 15-Minute Walk of Mental Health Provider", "Percent Tract Within 15-Minute Walk of Police Department", "Percent Tract Within 15-Minute Walk of Fire Station", "Percent Tract Within 250 Feet of High Injury Network Corridor", "Percent Tract Within 15-Minute Walk of Liquor Store")))
+          ),
+          nav_menu(
+            title = tags$i("Access to Transit", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 2-Minute Walk of Bus Stop", "Percent Tract Within 15-Minute Walk of Metro Station", "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location", "Percent Street Area With Bike Lanes", "Percent Households With Work Commute Under 45 Mins")))
+          ),
+          nav_menu(
+            title = tags$i("Public Safety & Tract Infrastructure", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Buildings of Good Quality", "Percent Homes Built Since 1970", "Percent 311 Calls Made for Sidewalk Repair", "Percent Tract Within 2-Minute Walk of Vacant or Blighted House", "Percent Tract Within 2-Minute Walk of Vacant Lot", "Percent Sidewalks Within 30 Feet of Streetlight", "Percent Tract Alleys and Parking Lots")))
+          ),
+          nav_menu(
+            title = tags$i("Digital Access & Educational Resources", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Library", "Percent Tract Within 15-Minute Walk of Wireless Hotspot", "Percent Households With Broadband Internet")))
+          ),
+          nav_menu(
+            title = tags$i("Economic & Financial Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Banking Institution", "Percent Tract Within 15-Minute Walk of Cash Checking Institution", "Percent Housing Units Affordable")))
+          ),
+          nav_menu(
+            title = tags$i("Food Access", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract Within 15-Minute Walk of Farmers Market", "Percent Tract Within 5-Minute Walk of Restaurant", "Percent Tract Within 15-Minute Walk of Grocery Store", "Percent Tract in Low Food Access Area", "Percent Tract Within 15-Minute Walk of Healthy Corner Store")))
+          ),
+          nav_menu(
+            title = tags$i("Climate Resilience", style = "color: #401155"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Tract With Tree Canopy", "Percent Tract Within Floodplain")))
+          ),
+          nav_menu(
+            title = tags$b("Added Tract Variables", style = "color:#CC0099"),
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = unique(readRDS(here::here("data-files", "new_tract_data"))$variable)))
+          ),
+          nav_menu(
+            title = tags$b("Point Data Overlays", style = "color: #1d497d"),
+            nav_item(radioButtons(
+              label = "", inputId = "var_right", selected = character(0),
+              choiceNames = choices_list,
+              choiceValues = values_vector,
+              inline = TRUE
+            ))
+          ),
+          navbar_options = navbar_options(bg = "white")
+        )
+      }
+    }) |>
+      bindEvent(input$new_tract_data, ignoreNULL = FALSE)
+    
+    # tract vars for the scatterplot tab dropdowns
+    tract_scatter_vars <- reactive({
+      original_tract_vector <- c(
+        "Bachelor's or Higher Percentage",
+        "Child Development Centers Per Capita",
+        "Crimes Per Capita in 2025",
+        "Employment Rate Age 20-24",
+        "Employment Rate Age 25-29",
+        "High School Graduation Percentage",
+        "Land Use Diversity Score (0-1)",
+        "Median Household Income",
+        "Parks Per Capita",
+        "Percent 311 Calls Made for Sidewalk Repair",
+        "Percent Buildings of Good Quality",
+        "Percent Foreign-Born",
+        "Percent Homes Built Since 1970",
+        "Percent Households With Broadband Internet",
+        "Percent Households With Work Commute Under 45 Mins",
+        "Percent Housing Units Affordable",
+        "Percent Positive Land Uses",
+        "Percent Sidewalks Within 30 Feet of Streetlight",
+        "Percent Street Area With Bike Lanes",
+        "Percent Tract Alleys and Parking Lots",
+        "Percent Tract Along Safe Route to School",
+        "Percent Tract With Tree Canopy",
+        "Percent Tract Within 1/4 Mile of Trail",
+        "Percent Tract Within 10-Minute Walk of Park",
+        "Percent Tract Within 15-Minute Walk of Banking Institution",
+        "Percent Tract Within 15-Minute Walk of Cash Checking Institution",
+        "Percent Tract Within 15-Minute Walk of Farmers Market",
+        "Percent Tract Within 15-Minute Walk of Fire Station",
+        "Percent Tract Within 15-Minute Walk of Grocery Store",
+        "Percent Tract Within 15-Minute Walk of Health Care Facility",
+        "Percent Tract Within 15-Minute Walk of Healthy Corner Store",
+        "Percent Tract Within 15-Minute Walk of Library",
+        "Percent Tract Within 15-Minute Walk of Liquor Store",
+        "Percent Tract Within 15-Minute Walk of Mental Health Provider",
+        "Percent Tract Within 15-Minute Walk of Metro Station",
+        "Percent Tract Within 15-Minute Walk of Police Department",
+        "Percent Tract Within 15-Minute Walk of Recreation Center",
+        "Percent Tract Within 15-Minute Walk of Wireless Hotspot",
+        "Percent Tract Within 15-Minute Walk to Modernized School",
+        "Percent Tract Within 15-Minute Walk to Playground",
+        "Percent Tract Within 15-Minute Walk to School",
+        "Percent Tract Within 2-Minute Walk of Bus Stop",
+        "Percent Tract Within 2-Minute Walk of School Crossing Guard",
+        "Percent Tract Within 2-Minute Walk of Vacant Lot",
+        "Percent Tract Within 2-Minute Walk of Vacant or Blighted House",
+        "Percent Tract Within 250 Feet of High Injury Network Corridor",
+        "Percent Tract Within 5-Minute Walk of Capital Bikeshare Location",
+        "Percent Tract Within 5-Minute Walk of Restaurant",
+        "Percent Tract Within Floodplain",
+        "Percent Tract in Low Food Access Area",
+        "Percent White Only",
+        "Poverty Rate (%)",
+        "Transit Stops Per Capita",
+        "2024 Voter Turnout (%)"
+      )
+      if (!file.exists(here::here("data-files", "new_tract_data"))) {
+        return(original_tract_vector)
+      } else {
+        return(c(original_tract_vector,
+          unique(readRDS(here::here("data-files", "new_tract_data"))$variable)))
+      }
+    }) |>
+      bindEvent(input$new_tract_data, ignoreNULL = FALSE)
+    
+    output$select_tract_x <- renderUI({
+      selectInput("sc_tract_x", "X-Variable", choices = tract_scatter_vars(), selected = "Poverty Rate (%)")
+    })
+    
+    output$select_tract_y <- renderUI({
+      selectInput("sc_tract_y", "Y-Variable", choices = tract_scatter_vars(), selected = "Median Household Income")
+    })
   
     # 4.1.2 Make Map Function for each Dataset ====
-    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE) {
+    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
 
@@ -2856,7 +3775,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       if (show_air_quality) {
         air_quality_pal <- colorNumeric(
           palette = c("#D9F0A3", "#78C679", "#238443", "#004529"),
-          domain = air_quality_by_sites_sf$annual_aqi
+          domain = listed_data()$air_quality_by_sites_sf$annual_aqi
         )
         m <- m |>
           addCircleMarkers(
@@ -2891,6 +3810,32 @@ platform for public reporting, equitable resource allocation, and data-driven de
             pal = air_quality_pal,
             values = ~annual_aqi,
             title = "Annual AQI",
+            position = "bottomright"
+          )
+      }
+      if (!is.null(show_new_points)) {
+        new_point_data_filtered <- readRDS(here::here("data-files", "new_point_data")) |>
+          filter(variable == show_new_points)
+        
+        new_points_pal <- colorNumeric(
+          palette = c("#FF99E4", "#FF1DC4", "#B60086", "#620048"),
+          domain = new_point_data_filtered$variable
+        )
+        m <- m |>
+          addCircleMarkers(
+            data = new_point_data_filtered,
+            radius = 7,
+            color = "black",
+            weight = 1,
+            fillColor = ~ new_points_pal(variable),
+            fillOpacity = 0.9,
+            label = ~short_name
+          ) |>
+          addLegend(
+            data = new_point_data_filtered,
+            pal = new_points_pal,
+            values = ~variable,
+            title = show_new_points,
             position = "bottomright"
           )
       }
@@ -3130,10 +4075,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
         area_out <- input$area_out
       }
       
-      var <- input$var_right
-      
-      if (var %in% point_overlay_outcome_vars) {
-        var <- "Poverty Rate (%)"
+      # setting var_right default value for if input$var_right has not yet been selected
+      if (is.null(input$var_right)) {
+        var <- "Chronic Absenteeism Rates by School"
+      } else {
+        var <- input$var_right
       }
       
       if (var %in% indicator_vars()) {
@@ -3170,7 +4116,14 @@ platform for public reporting, equitable resource allocation, and data-driven de
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        # setting default is_new_point value to NULL
+        is_new_point <- NULL
+        if (file.exists(here::here("data-files", "new_point_data"))) {
+          if (var %in% readRDS(here::here("data-files", "new_point_data"))$variable) {
+            is_new_point <- var
+          }
+        }
+        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     
@@ -3180,13 +4133,27 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # right side outputs
     
     output$map_out <- renderLeaflet({
-      var <- input$var_right
+      
+      # setting var_right default value for if input$var_right has not yet been selected
+      if (is.null(input$var_right)) {
+        var <- "Chronic Absenteeism Rates by School"
+      } else {
+        var <- input$var_right
+      }
+      
       if (var %in% indicator_vars()) {
         make_school_map(filtered_out())
       } else {
         is_air <- (var == "2024 Air Quality Monitoring Sites")
         is_parks <- (var == "Parks and Recreation Locations")
-        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks)
+        # setting default is_new_point value to NULL
+        is_new_point <- NULL
+        if (file.exists(here::here("data-files", "new_point_data"))) {
+          if (var %in% readRDS(here::here("data-files", "new_point_data"))$variable) {
+            is_new_point <- var
+          }
+          }
+        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     output$stats_out <- renderTable({ make_stats(filtered_out()) })
@@ -3194,7 +4161,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     # These are for background variable still! need to think about if we want summary stats for both if they select two variables on one map
     output$pct_out <- renderText({
-      if (input$var_right %in% indicator_vars()) return("")
+      
+      # setting var_right default value for if input$var_right has not yet been selected
+      if (is.null(input$var_right)) {
+        var <- "Chronic Absenteeism Rates by School"
+      } else {
+        var <- input$var_right
+      }
+      
+      if (var %in% indicator_vars()) return("")
       d <- filtered_out()
       if (!("summary_type" %in% names(d))) return("")
       if (unique(d$summary_type == "per capita")) {
@@ -3271,14 +4246,27 @@ platform for public reporting, equitable resource allocation, and data-driven de
       restyle_colors <- reactiveVal(NULL)
       
     output$sc_tract_plot <- plotly::renderPlotly({
+      
+      if (is.null(input$sc_tract_x)) {
+        tract_x <- "Poverty Rate (%)"
+      } else {
+        tract_x <- input$sc_tract_x
+      }
+      
+      if (is.null(input$sc_tract_y)) {
+        tract_y <- "Median Household Income"
+      } else {
+        tract_y <- input$sc_tract_y
+      }
+      
       d <- listed_data()$data |>
         st_drop_geometry() |>
-        filter(variable %in% c(input$sc_tract_x, input$sc_tract_y)) |>
+        filter(variable %in% c(tract_x, tract_y)) |>
         select(tract = short_name, variable, estimate) |>
         pivot_wider(names_from = variable, values_from = estimate, values_fn = mean) |>
         transmute(tract,
-          x = .data[[input$sc_tract_x]],
-          y = .data[[input$sc_tract_y]]
+          x = .data[[tract_x]],
+          y = .data[[tract_y]]
         ) |>
         drop_na()
       
@@ -3296,15 +4284,15 @@ platform for public reporting, equitable resource allocation, and data-driven de
         key = ~plotly_id, source = "sc_tract",
         text = ~ paste0(
           "Tract: ", sub("Census Tract ", "", tract),
-          "<br>", input$sc_tract_x, ": ", round(x, 2),
+          "<br>", tract_x, ": ", round(x, 2),
           "<br>", input$sc_tract_y, ": ", round(y, 2)
         ),
         hoverinfo = "text",
         marker = list(color = "#8856a7", size = 9, opacity = 0.8)
       ) |>
         plotly::layout(
-          xaxis = list(title = input$sc_tract_x),
-          yaxis = list(title = input$sc_tract_y)
+          xaxis = list(title = tract_x),
+          yaxis = list(title = tract_y)
         ) |>
         plotly::event_register("plotly_click")
     })
@@ -3413,6 +4401,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
+      
       d <- listed_data()$school_scatter |>
         transmute(short_name,
           x = .data[[input$sc_school_x]],
@@ -3554,10 +4543,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       if (input$school_areas == "Select by Ward") {
         leafletProxy("sc_school_map") |>
-          addPolygons(data = wards_projected,
+          addPolygons(data = listed_data()$wards_projected,
                       color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
                       label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                      layerId = wards_projected$ward, group = "school_areas"
+                      layerId = listed_data()$wards_projected$ward, group = "school_areas"
           )
         
         observe({
@@ -3568,7 +4557,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           if (nrow(sel_school) > 0) {
             
-            wards_re_add <- wards_projected |>
+            wards_re_add <- listed_data()$wards_projected |>
               filter(ward == event$id)
             
             leafletProxy("sc_school_map") |>
@@ -3733,10 +4722,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
         if (input$school_areas == "Select by Ward") {
           
           leafletProxy("sc_school_map") |>
-            addPolygons(data = wards_projected,
+            addPolygons(data = listed_data()$wards_projected,
                         color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
                         label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                        layerId = wards_projected$ward, group = "school_areas"
+                        layerId = listed_data()$wards_projected$ward, group = "school_areas"
             )
         }
       }
@@ -3834,7 +4823,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ))
         tagList(
           br(),
-          tags$b(paste("You selected", input$cluster_var,":")),
+          tags$b(paste0("You selected ", input$cluster_var,":")),
           extra_info
         )
         
@@ -3885,7 +4874,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ))
         tagList(
           br(),
-          tags$b(paste("You selected", input$cluster_var,":")),
+          tags$b(paste0("You selected ", input$cluster_var,":")),
           extra_info
         )
         
