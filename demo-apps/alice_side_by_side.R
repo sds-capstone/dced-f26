@@ -1661,19 +1661,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             actionButton("clear_school_selection", "Clear School Selection")
           )
         ),
-        fluidRow(
-          column(
-            width = 4,
-            selectInput("sc_school_x", "X-Variable", choices = school_scatter_vars(), selected = "Student Economic Disadvantage")
-          ),
-          column(
-            width = 4,
-            selectInput("sc_school_y", "Y-Variable", choices = school_scatter_vars(), selected = "Chronic Absenteeism Rates by School")
-          ),
-          column(
-            width = 4,
-            selectInput("sc_school_wards", "Select Schools by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
-          )),
+        uiOutput("school_row"),
         # shape boxes
         fluidRow(
           column(
@@ -1702,24 +1690,14 @@ platform for public reporting, equitable resource allocation, and data-driven de
         radioButtons("spm_tract_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
         conditionalPanel(
           "input.spm_tract_n",
-          fluidRow(
-            column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars()))),
-            column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars()))),
-            column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars()))),
-            column(3, conditionalPanel("input.spm_tract_n == 4", selectInput("spm_tract_4", "Variable 4", choices = c("", tract_scatter_vars()))))
-          ),
+          uiOutput("tract_row"),
           plotly::plotlyOutput("spm_tract_plot", height = "650px")
         ),
         h4("Scatterplot Matrices by School"),
         radioButtons("spm_school_n", "Select the number of variables to compare", choices = c("3 Variables" = 3, "4 Variables" = 4), selected = character(0), inline = TRUE),
         conditionalPanel(
           "input.spm_school_n",
-          fluidRow(
-            column(3, selectInput("spm_school_1", "Variable 1", choices = c("", school_scatter_vars()))),
-            column(3, selectInput("spm_school_2", "Variable 2", choices = c("", school_scatter_vars()))),
-            column(3, selectInput("spm_school_3", "Variable 3", choices = c("", school_scatter_vars()))),
-            column(3, conditionalPanel("input.spm_school_n == 4", selectInput("spm_school_4", "Variable 4", choices = c("", school_scatter_vars()))))
-          ),
+          uiOutput("school_scatter"),
           plotly::plotlyOutput("spm_school_plot", height = "650px")
         )
       ),
@@ -3620,6 +3598,31 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
   }) |>
   bindEvent(input$new_school_data, ignoreNULL = FALSE)
     
+    output$school_scatter <- renderUI({
+      fluidRow(
+        column(3, selectInput("spm_school_1", "Variable 1", choices = c("", school_scatter_vars()))),
+        column(3, selectInput("spm_school_2", "Variable 2", choices = c("", school_scatter_vars()))),
+        column(3, selectInput("spm_school_3", "Variable 3", choices = c("", school_scatter_vars()))),
+        column(3, conditionalPanel("input.spm_school_n == 4", selectInput("spm_school_4", "Variable 4", choices = c("", school_scatter_vars()))))
+      )
+    })
+    
+    output$school_row <- renderUI({
+      fluidRow(
+        column(
+          width = 4,
+          selectInput("sc_school_x", "X-Variable", choices = school_scatter_vars(), selected = "Student Economic Disadvantage")
+        ),
+        column(
+          width = 4,
+          selectInput("sc_school_y", "Y-Variable", choices = school_scatter_vars(), selected = "Chronic Absenteeism Rates by School")
+        ),
+        column(
+          width = 4,
+          selectInput("sc_school_wards", "Select Schools by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
+        ))
+    })
+    
     # tract vars for the scatterplot tab dropdowns
     tract_scatter_vars <- reactive({
       original_tract_vector <- c(
@@ -3686,6 +3689,15 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       }
     }) |>
       bindEvent(input$new_tract_data, ignoreNULL = FALSE)
+    
+    output$tract_row <- renderUI({
+      fluidRow(
+        column(3, selectInput("spm_tract_1", "Variable 1", choices = c("", tract_scatter_vars()))),
+        column(3, selectInput("spm_tract_2", "Variable 2", choices = c("", tract_scatter_vars()))),
+        column(3, selectInput("spm_tract_3", "Variable 3", choices = c("", tract_scatter_vars()))),
+        column(3, conditionalPanel("input.spm_tract_n == 4", selectInput("spm_tract_4", "Variable 4", choices = c("", tract_scatter_vars()))))
+      )
+    })
     
     output$select_tract_x <- renderUI({
       selectInput("sc_tract_x", "X-Variable", choices = tract_scatter_vars(), selected = "Poverty Rate (%)")
@@ -4482,10 +4494,22 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
     # school scatter
     output$sc_school_plot <- plotly::renderPlotly({
       
+      if (is.null(input$sc_school_x)) {
+        school_x <- "Student Economic Disadvantage"
+      } else {
+        school_x <- input$sc_school_x
+      }
+      
+      if (is.null(input$sc_school_y)) {
+        school_y <- "Chronic Absenteeism Rates by School"
+      } else {
+        school_y <- input$sc_school_y
+      }
+      
       d <- listed_data()$school_scatter |>
         transmute(short_name,
-          x = .data[[input$sc_school_x]],
-          y = .data[[input$sc_school_y]]
+          x = .data[[school_x]],
+          y = .data[[school_y]]
         ) |>
         drop_na() |>
         left_join(listed_data()$school_groups, by = "short_name")
@@ -4521,8 +4545,8 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         text = ~ paste0(
           short_name,
           ifelse(is.na(group), "", paste0("<br>", group)),
-          "<br>", input$sc_school_x, ": ", round(x, 2),
-          "<br>", input$sc_school_y, ": ", round(y, 2)
+          "<br>", input$school_x, ": ", round(x, 2),
+          "<br>", input$school_y, ": ", round(y, 2)
         ),
         hoverinfo = "text", showlegend = FALSE,
         marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
