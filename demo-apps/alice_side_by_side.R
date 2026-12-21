@@ -28,6 +28,42 @@ source_python(
   here::here("data-files", "clustering_function.py")
 )
 
+# setting list of clustering vars to check for in updated clustering file upload
+updated_clustering_vars <- c('American Indian/Alaskan Native Enrolled',
+                             'Asian Enrolled',
+                             'Black/African-American Enrolled',
+                             'Children in Foster Care Enrolled',
+                             'Economically Disadvantaged Enrolled',
+                             'English Learners Enrolled',
+                             'Hispanic/Latino of Any Race Enrolled',
+                             'Homeless Enrolled',
+                             'Military Connected Enrolled',
+                             'Native Hawaiian/Other Pacific Islander Enrolled',
+                             'Students with Disabilities Enrolled',
+                             'Two or More Races Enrolled',
+                             'White Enrolled',
+                             'Overage Enrolled',
+                             'Four-Year Graduation Rate',
+                             'Five-Year Graduation Rate',
+                             '6-Month Postsecondary Enrollment',
+                             'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
+                             'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
+                             'Chronically Absent (K-12)',
+                             'Chronically Truant (Compulsory Age)',
+                             'CLASS - Pre-K Classroom Organization',
+                             'CLASS - Pre-K Emotional Support',
+                             'CLASS - Pre-K Instructional Support',
+                             'White Enrolled',
+                             'Two or More Races Enrolled',
+                             'Asian Enrolled',
+                             'Black/African-American Enrolled',
+                             'Economically Disadvantaged Enrolled',
+                             'English Learners Enrolled',
+                             'Hispanic/Latino of Any Race Enrolled',
+                             'Homeless Enrolled',
+                             'Overage Enrolled',
+                             'Students with Disabilities Enrolled')
+
 
 demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
                                "Asian.Enrolled",
@@ -174,6 +210,20 @@ dme_theme <- bs_theme(
   bs_add_rules(".nav-tabs .nav-link { color: #0a2c39; } .nav-tabs .nav-link:hover { background-color: #f7e4e5; } .nav-tabs .nav-link.active { background-color: #be1e2e; border-color: #be1e2e; color: #ffffff; }") |>
   # red headings
   bs_add_rules("h3, h4 { color: #be1e2e; }")
+
+# school locations- dcps from the shapefile, charters from dc gis
+dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
+  st_transform(4326) |>
+  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+  select(SCHOOL_ID, geometry)
+
+charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = "SCHOOL_ID") |>
+  st_transform(4326) |>
+  mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+  select(SCHOOL_ID, geometry)
+
+school_locations <- rbind(dcps_locations, charter_locations) |>
+  distinct(SCHOOL_ID, .keep_all = TRUE)
 
 school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), colClasses = "character") |>
   transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
@@ -1485,6 +1535,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    width = 6,
                    tags$h3("Point Data:"),
                    uiOutput("point_data"),
+                   tags$p(""),
                    tags$h3("Block Data:"),
                    uiOutput("block_data")
                  )
@@ -2142,71 +2193,48 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    )
           )    )
           ),
-        
-          
-          
-    # clustering update function tab ----
-    tabPanel(
-      "Updated Clustering",
-      br(),
-      br(),
-      textOutput("clustering_status"),
-      
-      fluidRow(
-        column(
-          width = 6,
-          h4("Section 1: Seleted Number of Clusters"),
-          textOutput("selected_clusters")
-        ),
-        column(
-          width = 6,
-          h4("Silhoutte Score"),
-          textOutput("silhoutte_score")
-        )
-      ),
-      h4("Section 2: Silhoutte Comparison"),
-      DTOutput("silhoutte_comparison"),
-      
-      h4("Section 3: Cluster Sizes"),
-      DT::DTOutput("cluster_sizes"),
-      
-      #h4("Section 4: School Demographic Map"),
-      # plotlyOutput("cluster_map"),
-      
-      h4("Section 5:Demographic Characteristics"),
-      DT::DTOutput("demographic_summary"),
-      
-      h4("Section 6: Educational Outcomes"),
-      DT::DTOutput("outcome_summary"),
-      
-      h4("Section 7: Statistical Comparisons"),
-      DT::DTOutput("kruskal_results"),
-      
-      h4("Section 8: School-Level Results"),
-      DT::DTOutput("school_results")
-          
-        
-    ),
 
       tabPanel("Next Steps",
+               wellPanel(
+                 style = "border-width: 3px; border-color: #be1e2e; background-color: white; margin-bottom: 20px;",      
       tags$b("As next steps, we recommend the following:"),
         tags$ul(
           tags$li("Speaking with faculty, students, and parents involved in the outperforming schools listed in the", tags$i("Demographic Clustering"), "tab to determine potential policies and practices they employ which could lead to their unusually positive academic outcomes compared to their demographic peers. Such policies and practices could then be implemented in demographic peer schools to potentially bolster their educational achievement."),
-          tags$li(paste("To import additional tract or school data for display in the", tags$i("Side by Side Map Comparison"), "and", tags$i("Scatterplot Comparisons"), "tabs, additional block data for display in the", tags$i("Side by Side Map Comparison"), "tab, or additional block-level data for display in the", tags$i("Block/Neighborhood/School Breakdown"), "tab, use the corresponding file input button below.")
-        )
+          tags$li("To import additional school-level or Census tract-level data for display in the", tags$i("Side by Side Map Comparison"), "and", tags$i("Scatterplot Comparisons"), "tabs, additional point data for display in the", tags$i("Side by Side Map Comparison"), "tab, or additional Census block-level data for display in the", tags$i("Block/Neighborhood/School Breakdown"), "tab, use the corresponding file input button below."),
+        tags$li("To import a more new year of clustering data for display in a new", tags$i("Updated Clustering"), "tab which will appear upon submission of a valid dataset, use the corresponding file input button below.")
+      )
+               ),
+      wellPanel(
+        style = "border-width: 3px; border-color: #0a2c39; background-color: white; margin-bottom: 20px;",
+      fileInput("new_tract_data", tags$b("Upload new tract data here"), accept = ".csv"),
+      uiOutput("tract_error"),
+      "Please note: tract data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census tract, formatted like \"Census Tract 1.01\"), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars)."
       ),
-      fileInput("new_tract_data", "Upload new tract data", accept = ".csv"),
-      "Please note: tract data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census tract, formatted like `Census Tract 1.01`), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars).",
-      textOutput("tract_error"),
-      fileInput("new_school_data", "Upload new school data", accept = ".csv"),
-      "Please note: school data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `SCHOOL_ID` (the DCPS school ID), and `percent` (a boolean value indicating whether or not `estimate` is a percentage).",
-      textOutput("school_error"),
-      fileInput("new_point_data", "Upload new point data", accept = ".csv"),
-      "Please note: point data must be in CSV format and must contain columns entitled `variable` (the variable name, like 'Air Quality'; this should be the same across all rows, unless you are uploading data for multiple variables at once), `estimate` (the value associated with the variable for each location), `short_name` (the name of the location), `latitude` (the latitude coordinate in WGS 84), and `longitude` (the longitude coordinate in WGS 84).",
-      textOutput("point_error"),
-      fileInput("new_block_data", "Upload new block-level data", accept = ".csv"),
-      "Please note: block data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census block, formatted like `Block 110010015004006`), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars).",
-      textOutput("block_error")
+      wellPanel(
+        style = "border-width: 3px; border-color: #0a2c39; background-color: white; margin-bottom: 20px;",
+      fileInput("new_school_data", tags$b("Upload new school data here"), accept = ".csv"),
+      uiOutput("school_error"),
+      "Please note: school data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `school_code` (the DCPS school ID), and `percent` (a boolean value indicating whether or not `estimate` is a percentage)."
+      ),
+      wellPanel(
+        style = "border-width: 3px; border-color: #0a2c39; background-color: white; margin-bottom: 20px;",
+      fileInput("new_point_data", tags$b("Upload new point data here"), accept = ".csv"),
+      uiOutput("point_error"),
+      "Please note: point data must be in CSV format and must contain columns entitled `variable` (the variable name, like \"Air Quality\"; this should be the same across all rows, unless you are uploading data for multiple variables at once), `estimate` (the value associated with the variable for each location), `short_name` (the name of the location), `latitude` (the latitude coordinate in WGS 84), and `longitude` (the longitude coordinate in WGS 84)."
+      ),
+      wellPanel(
+        style = "border-width: 3px; border-color: #0a2c39; background-color: white; margin-bottom: 20px;",
+      fileInput("new_block_data", tags$b("Upload new block data here"), accept = ".csv"),
+      uiOutput("block_error"),
+      "Please note: block data must be in CSV format and must contain columns entitled `variable` (the variable name), `estimate` (the value associated with the variable), `short_name` (the name of the Census block, formatted like \"Block 110010015004006\"), `percent` (a boolean value indicating whether or not `estimate` is a percentage), and `dollars` (a boolean value indicating whether or not `estimate` is in dollars)."
+      ),
+      wellPanel(
+        style = "border-width: 3px; border-color: #0a2c39; background-color: white",
+      fileInput("new_clustering_data", tags$b("Here, upload a new year of school data to run cluster analysis on"), accept = ".csv"),
+      uiOutput("clustering_error"),
+      "Please note: new clustering data must be in CSV format and must contain columns entitled `school_code` (the DCPS school ID), `variable` (the name of the variable), and `estimate` (the percent value associated with the variable). The `variable` column must include all of the following variables.",
+      HTML(paste0("<ul>", paste0("<li>", updated_clustering_vars, "</li>", collapse = ""), "</ul>"))
+      )
     ))
     )
   
@@ -2242,24 +2270,22 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       new_tract_data <- read.csv(new_data_path$datapath)
       
-      error_tract <- FALSE
-      
         # rendering text if incorrect tract input is provided
-        output$tract_error <- renderText({
+        output$tract_error <- renderUI({
           
             if ((!("variable" %in% colnames(new_tract_data))) | (!("estimate" %in% colnames(new_tract_data))) | (!("short_name" %in% colnames(new_tract_data))) | (!("percent" %in% colnames(new_tract_data))) | (!("dollars" %in% colnames(new_tract_data)))) {
-              "This input is not valid. Ensure that column names match those outlined above."
-              error_tract <<- TRUE
+              
+              error_tract <- HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined below.</b><br>")
+              return(error_tract)
             } else if (!is.logical(new_tract_data$percent) | !is.logical(new_tract_data$dollars)) {
-              "This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only."
-              error_tract <<- TRUE
-            } else if (FALSE %in% (new_tract_data$short_name %in% readRDS(here::here("data-files", "tracts_all"))$short_name)) {
-              "Not all tract names in `short_name` are valid. Ensure you follow the naming format described above, and only use tracts within D.C."
-              error_tract <<- TRUE
-            }
-        })
-        
-        if (error_tract == FALSE) {
+              
+              error_tract <- HTML("<b style=\"color: red;\">This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only.</b><br>")
+              return(error_tract)
+              } else if (FALSE %in% (new_tract_data$short_name %in% readRDS(here::here("data-files", "tracts_all"))$short_name)) {
+              
+              error_tract <- HTML("<b style=\"color: red;\">Not all tract names in `short_name` are valid. Ensure you follow the naming format described above, and only use tracts within D.C.</b><br>")
+              return(error_tract)
+              } else {
         
         tracts_all <- readRDS(here::here("data-files", "tracts_all"))
         
@@ -2275,6 +2301,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         saveRDS(new_tract_data, here::here("data-files", "new_tract_data"))
         }
+      })
       }
       
       # editing introduction page when new data are added in
@@ -2526,7 +2553,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               )
             )
           )
-        }
+      }
     })
       })|>
       bindEvent(input$new_tract_data, ignoreNULL = FALSE)
@@ -2880,29 +2907,31 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         
         # rendering text if incorrect point input is provided
-        output$point_error <- renderText({
+        output$point_error <- renderUI({
+         
           if ((!("variable" %in% colnames(new_point_data))) | (!("estimate" %in% colnames(new_point_data))) | (!("short_name" %in% colnames(new_point_data))) | (!("latitude" %in% colnames(new_point_data))) | (!("longitude" %in% colnames(new_point_data)))) {
-            "This input is not valid. Ensure that column names match those outlined above."
-          }
-        })
-        
+            return(HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined below.</b><br>"))
+          } else {
+       
         # ensuring that variable formatting is correct
         new_point_data <- new_point_data |>
           mutate(estimate = as.numeric(estimate), latitude = as.numeric(latitude), longitude = as.numeric(longitude))
         
         # converting to shapefile
-        new_point_data <- st_read(new_point_data) |>
-          st_transform(4326) |>
-          st_cast("POINT")
-          
+        new_point_data <- st_as_sf(new_point_data, coords = c("longitude", "latitude"), crs = 4326)
+
           # saving the new dataset
           if (file.exists(here::here("data-files", "new_point_data"))) {
+            
             new_point_data <- rbind(readRDS(here::here("data-files", "new_point_data")), new_point_data)
+            
           }
-          
+         
           saveRDS(new_point_data, here::here("data-files", "new_point_data"))
         }
-    }) |>
+    })
+      }
+      })|>
       bindEvent(input$new_point_data, ignoreNULL = FALSE)
     
     
@@ -2917,57 +2946,33 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         new_school_data <- read.csv(new_data_path$datapath)
         
-        error_school_1 <- FALSE
-        error_school_2 <- FALSE
-        
-        if ((!("variable" %in% colnames(new_school_data))) | (!("estimate" %in% colnames(new_school_data))) | (!("SCHOOL_ID" %in% colnames(new_school_data))) | (!("percent" %in% colnames(new_school_data)))) {
-          error_school_1 <- TRUE
-        } else {
-          
-          # school locations- dcps and charters from dc gis
-          dcps_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = c("SCHOOL_ID", "NAME")) |>
-            st_transform(4326) |>
-            mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-            select(NAME, SCHOOL_ID, geometry)
-          
-          charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = c("SCHOOL_ID", "NAME")) |>
-            st_transform(4326) |>
-            mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
-            select(NAME, SCHOOL_ID, geometry)
-          
-          school_locations <- rbind(dcps_locations, charter_locations) |>
-            distinct(SCHOOL_ID, .keep_all = TRUE) |>
-            rename(short_name = NAME)
-          
-          # ensuring that variable formatting is correct
-          new_school_data <- new_school_data |>
-            mutate(estimate = as.numeric(estimate)) |>
-            mutate(SCHOOL_ID = as.integer(SCHOOL_ID))
-          
-          if (FALSE %in% (new_school_data$SCHOOL_ID %in% school_locations$SCHOOL_ID)) {
-            error_school_2 <- TRUE
-          }
-        }
-        
-        print(error_school_1)
-        print(error_school_2)
-        
         # rendering text if incorrect school input is provided
-        output$school_error <- renderText({
-          if (error_school_1) {
-            error_school <- "This input is not valid. Ensure that column names match those outlined above."
-          }
-          
-          if (error_school_2) {
-            error_school <- "Not all school IDs in `SCHOOL_ID` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset."
-          }
-          return(error_school)
-      })
-          
-          if (error_school_1 == FALSE & error_school_2 == FALSE) {
+        output$school_error <- renderUI({
+          if ((!("variable" %in% colnames(new_school_data))) | (!("estimate" %in% colnames(new_school_data))) | (!("school_code" %in% colnames(new_school_data))) | (!("percent" %in% colnames(new_school_data)))) {
+            error_school <- HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined below.</b><br>")
+            return(error_school)
+          } else {
+            
+            # school locations- dcps and charters from dc gis
+            school_locations_new <- arc_select(arc_open("https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/25"), fields = c("SCHOOL_ID", "NAME")) |>
+              st_transform(4326) |>
+              mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+              select(NAME, SCHOOL_ID, geometry) |>
+              distinct(SCHOOL_ID, .keep_all = TRUE) |>
+              rename(short_name = NAME)
+            
+            # ensuring that variable formatting is correct
+            new_school_data <- new_school_data |>
+              rename(SCHOOL_ID = school_code) |>
+              mutate(estimate = as.numeric(estimate), SCHOOL_ID = as.integer(SCHOOL_ID))
+            
+            if (FALSE %in% (new_school_data$SCHOOL_ID %in% school_locations_new$SCHOOL_ID)) {
+              error_school <- HTML("<b style=\"color: red;\">Not all school IDs in `school_code` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset.</b><br>")
+              return(error_school)
+            }  else {
           
           # joining viewer-provided data with existing school data to add school names and geospatial components
-          new_school_data <- right_join(school_locations, new_school_data, by = join_by(SCHOOL_ID))
+          new_school_data <- right_join(school_locations_new, new_school_data, by = join_by(SCHOOL_ID))
           
           # merging new_school_data with tract info so that all necessary columns are present for the new data to be added to existing datasets
           tracts_all <- readRDS(here::here("data-files", "tracts_all")) |>
@@ -2981,6 +2986,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           saveRDS(new_school_data, here::here("data-files", "new_school_data"))
           }
+          }
+      })
       }
     
     output$school_buttons_left <- renderUI({
@@ -3120,7 +3127,123 @@ platform for public reporting, equitable resource allocation, and data-driven de
         )
       }
     })
-    })
+      })
+    
+    # saving updated clustering data when applicable
+    observe({
+      
+      if (!is.null(input$new_clustering_data)) {
+        
+        new_data_path <- input$new_clustering_data
+        
+        req(input$new_clustering_data)
+        
+        new_clustering_data <- read.csv(new_data_path$datapath)
+        
+        error_clustering_1 <- FALSE
+        error_clustering_2 <- FALSE
+        error_clustering_3 <- FALSE
+        
+        if ((!("school_code" %in% colnames(new_clustering_data))) | (!("variable" %in% colnames(new_clustering_data))) | (!("estimate" %in% colnames(new_clustering_data)))) {
+          error_clustering_1 <- TRUE
+        } else {
+          
+          # school locations- dcps and charters from dc gis
+          school_locations_new <- arc_select(arc_open("https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/25"), fields = c("SCHOOL_ID", "NAME")) |>
+            st_transform(4326) |>
+            mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
+            select(NAME, SCHOOL_ID, geometry) |>
+            distinct(SCHOOL_ID, .keep_all = TRUE) |>
+            rename(short_name = NAME)
+          
+          # ensuring that variable formatting is correct
+          new_clustering_data <- new_clustering_data |>
+            rename(SCHOOL_ID = school_code, percent = estimate) |>
+            mutate(percent = as.numeric(percent), SCHOOL_ID = as.integer(SCHOOL_ID))
+          
+          if (FALSE %in% (new_clustering_data$SCHOOL_ID %in% school_locations_new$SCHOOL_ID)) {
+            error_clustering_2 <- TRUE
+          } else if ((FALSE %in% (unique(new_clustering_data$variable) %in% updated_clustering_vars)) | (FALSE %in% (updated_clustering_vars %in% unique(new_clustering_data$variable)))) {
+          error_clustering_3 <- TRUE
+          }
+        }
+        
+        # rendering text if incorrect school input is provided, or showing a message to say that input is valid
+        output$clustering_error <- renderText({
+          if (error_clustering_1) {
+            error_clustering <- "This input is not valid. Ensure that column names match those outlined above."
+          }
+          
+          if (error_clustering_2) {
+            error_clustering <- "Not all school IDs in `school_code` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset."
+          }
+          
+          if (error_clustering_3) {
+            error_clustering <- "The `variable` column does not contain all valid values, or is missing required values. Ensure that the values within `variable` match those listed above."
+          }
+          if (error_clustering_1 == FALSE & error_clustering_2 == FALSE & error_clustering_3 == FALSE) {
+            error_clustering <- "The input dataset is valid. It will be saved, and an `Updated Clustering` tab will appear. Click on that new tab to see your cluster analysis results."
+          }
+          
+          return(error_clustering)
+        })
+        
+        if (error_clustering_1 == FALSE & error_clustering_2 == FALSE & error_clustering_3 == FALSE) {
+          
+          # saving new clustering data as CSV
+          write.csv(new_clustering_data, here::here("data-files", "new_clustering_data"))
+        
+        # adding the updated clustering tab
+        insertTab(
+          inputId = "main_tabs",
+          # clustering update function tab ----
+          tabPanel(
+            "Updated Clustering",
+            br(),
+            br(),
+            textOutput("clustering_status"),
+            
+            fluidRow(
+              column(
+                width = 6,
+                h4("Section 1: Seleted Number of Clusters"),
+                textOutput("selected_clusters")
+              ),
+              column(
+                width = 6,
+                h4("Silhoutte Score"),
+                textOutput("silhoutte_score")
+              )
+            ),
+            h4("Section 2: Silhoutte Comparison"),
+            DTOutput("silhoutte_comparison"),
+            
+            h4("Section 3: Cluster Sizes"),
+            DT::DTOutput("cluster_sizes"),
+            
+            #h4("Section 4: School Demographic Map"),
+            # plotlyOutput("cluster_map"),
+            
+            h4("Section 5:Demographic Characteristics"),
+            DT::DTOutput("demographic_summary"),
+            
+            h4("Section 6: Educational Outcomes"),
+            DT::DTOutput("outcome_summary"),
+            
+            h4("Section 7: Statistical Comparisons"),
+            DT::DTOutput("kruskal_results"),
+            
+            h4("Section 8: School-Level Results"),
+            DT::DTOutput("school_results")
+            
+            
+          ),
+          target = "Demographic Clustering"
+        )
+        }
+      }
+    }) |>
+      bindEvent(input$new_clustering_data)
     
     output$data_loading <- renderText({
       if (!(input$load_data > 0)) {
@@ -3232,10 +3355,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
         new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
         
         for (i in 1:length(new_point_vars)) {
-          choices_list[[14+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
+          choices_list[[2+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
         }
         
         values_vector <- c(values_vector, new_point_vars)
+        
       }
       
       if (!file.exists(here::here("data-files", "new_tract_data"))) {
@@ -3409,7 +3533,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
         
         for (i in 1:length(new_point_vars)) {
-          choices_list[[14+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
+          choices_list[[2+i]] <- tags$span(new_point_vars[[i]], style = "color: #CC0099")
         }
         
         values_vector <- c(values_vector, new_point_vars)
@@ -4085,12 +4209,10 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       req(input$var_left)
       req(input$area_ind)
       var <- input$var_left
-      
       # Fallback background map if an overlay is selected - simran is changing this eventually so they can pick background map + overlay
       if (var %in% point_overlay_outcome_vars) {
         var <- "Poverty Rate (%)"
       }
-      
       if (var %in% indicator_vars()) {
         d <- listed_data()$school_all |> 
           filter(variable == var)
@@ -6127,7 +6249,9 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       
       # clustering update function server ====
       
-      clustering_results <- reactiveVal(NULL)
+      clustering_results <- reactive({
+        run_clustering(here::here("data-files", "new_clustering_data.csv"))
+      })
       
       pts_clustering <- reactive({
         req(clustering_results())
