@@ -1,3 +1,5 @@
+# shiny::runApp("demo-apps/alice_side_by_side.R")
+
 library(shiny)
 library(tidyverse)
 library(tidycensus)

@@ -25,7 +25,7 @@ use_virtualenv(
 
 # Load clustering functions
 source_python(
-  "data-files/clustering_function.py"
+  here::here("data-files", "clustering_function.py")
 )
 
 
@@ -1495,6 +1495,7 @@ load <- function(new_data) {
     mathscores_geom = mathscores_geom,
     pts = pts,
     tract_areas = tract_areas,
+    wards_projected = wards_projected,
     school_indicators = school_indicators,
     school_all = school_all,
     school_scatter = school_scatter,
@@ -2066,12 +2067,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         fluidRow(
           column(
-            width = 6,
+            width = 4,
             selectInput("sc_tract_x", "X-Variable", choices = tract_scatter_vars, selected = "Poverty Rate (%)")
           ),
           column(
-            width = 6,
+            width = 4,
             selectInput("sc_tract_y", "Y-Variable", choices = tract_scatter_vars, selected = "Median Household Income")
+          ),
+          column(
+            width = 4,
+            selectInput("sc_tract_wards", "Select Tracts by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )
         ),
         # scatter on left, map on right
@@ -2107,7 +2112,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           column(
             width = 4,
-            selectInput("school_areas", "Select Schools by Tract or Ward", choices = c("No", "Select by Tract", "Select by Ward"), selected = "No")
+            selectInput("sc_school_wards", "Select Schools by Ward", choices = paste("Ward", 1:8), multiple = TRUE)
           )),
         # shape boxes
         fluidRow(
@@ -3422,6 +3427,45 @@ platform for public reporting, equitable resource allocation, and data-driven de
       sel_old(sel)
     })
     
+    # tracts by ward
+    observe({
+      req(plotly_data())
+      sel <- sc_tracts() |>
+        filter(ward %in% input$sc_tract_wards)
+
+      restyle_colors(ifelse(plotly_data()$tract %in% sel$tract, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_tract_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "update",
+          list(marker = list(color = restyle_colors(), size = 9, opacity = 0.8))
+        )
+
+      m <- leafletProxy("sc_tract_map") |>
+        clearShapes() |>
+        addPolygons(
+          data = sc_tracts(),
+          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
+          label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = sc_tracts()$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = sel, group = "selected",
+            color = "#be1e2e", weight = 3, fillColor = "#be1e2e", fillOpacity = 0.6,
+            label = ~ paste0("Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+            layerId = sel$id
+          )
+      }
+    }) |>
+      bindEvent(input$sc_tract_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_tract_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_tract_x, input$sc_tract_y, input$clear_selection, ignoreInit = TRUE)
+
     # initializing plotly_school_data as a reactive value so it can be accessed and updated within reactive contexts
     plotly_school_data <- reactiveVal(NULL)
     
@@ -3507,6 +3551,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
     output$sc_school_map <- renderLeaflet({
       leaflet(listed_data()$school_points) |>
         leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+        # wards under points
+        addMapPane("ward_pane", zIndex = 380) |>
         addCircleMarkers(
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
@@ -3517,160 +3563,94 @@ platform for public reporting, equitable resource allocation, and data-driven de
     # initializing sel_school_old as a reactive value so it can be updated within observe
     sel_school_old <- reactiveVal(NULL)
     
+    # click one school
     observe({
+      event <- input$sc_school_map_marker_click
+      
+      
+      sel_school <- listed_data()$school_points |>
+        filter(id == event$id)
+      
       
       leafletProxy("sc_school_map") |>
-        clearGroup("school_areas")
-    
-    if (input$school_areas == "Select by Tract") {
-      leafletProxy("sc_school_map") |>
-        addPolygons(data = listed_data()$tract_areas,
-          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-          label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-          layerId = listed_data()$tract_areas$tract, group = "school_areas"
+        addCircleMarkers(
+          data = sel_school, group = "selected",
+          radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
+          label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = sel_school$id
         )
       
-      observe({
-        event <- input$sc_school_map_shape_click
-        
-        sel_school <- listed_data()$school_points |>
-          filter(tract == event$id)
-        
-        if (nrow(sel_school) > 0) {
-          
-          tracts_re_add <- listed_data()$tract_areas |>
-            filter(tract == event$id)
-        
-        leafletProxy("sc_school_map") |>
-            removeShape(event$id) |>
+      selected_school <- sel_school$short_name
+      
+      plotly_school <- plotly_school_data() |>
+        filter(short_name == selected_school)
+      
+      # modifying restyle_school_colors to include new red point
+      restyle_school_colors_modify <- restyle_school_colors()
+      restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
+      restyle_school_colors(restyle_school_colors_modify)
+      
+      plotly::plotlyProxy("sc_school_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
+        )
+      
+      sel_school_old(sel_school)
+    }) |>
+      bindEvent(input$sc_school_map_marker_click)
+
+    # schools by ward
+    observe({
+      req(plotly_school_data())
+      sel <- listed_data()$school_points |>
+        filter(ward %in% input$sc_school_wards)
+
+      restyle_school_colors(ifelse(plotly_school_data()$short_name %in% sel$short_name, "#be1e2e", "#8856a7"))
+      plotly::plotlyProxy("sc_school_plot") |>
+        plotly::plotlyProxyInvoke(
+          method = "restyle",
+          list("marker.color" = list(restyle_school_colors())), list(0)
+        )
+
+      m <- leafletProxy("sc_school_map") |>
+        clearShapes() |>
+        clearMarkers() |>
+        addCircleMarkers(
+          data = listed_data()$school_points,
+          radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
+          label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
+          layerId = listed_data()$school_points$id
+        )
+      if (nrow(sel) > 0) {
+        m |>
+          addPolygons(
+            data = filter(listed_data()$wards_projected, ward %in% input$sc_school_wards),
+            color = "grey", weight = 1, fillColor = "grey", fillOpacity = 0.1,
+            label = ~ward, layerId = ~ward,
+            options = pathOptions(pane = "ward_pane")
+          ) |>
           addCircleMarkers(
-            data = sel_school, group = "selected",
+            data = sel, group = "selected",
             radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
             label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-            layerId = sel_school$id
-          ) |>
-            addPolygons(data = tracts_re_add,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = tracts_re_add$tract, group = "school_areas"
-            )
-        
-        selected_school <- sel_school$short_name
-        
-        plotly_school <- plotly_school_data() |>
-          filter(short_name %in% selected_school)
-        
-        # modifying restyle_school_colors to include new red point
-        restyle_school_colors_modify <- restyle_school_colors()
-        restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-        restyle_school_colors(restyle_school_colors_modify)
-        
-        plotly::plotlyProxy("sc_school_plot") |>
-          plotly::plotlyProxyInvoke(
-            method = "restyle",
-            list("marker.color" = list(restyle_school_colors())), list(0)
+            layerId = sel$id
           )
-        
-        sel_school_old(sel_school)
-        }
-      }) |>
-        bindEvent(input$sc_school_map_shape_click)
-    }
-      
-      if (input$school_areas == "Select by Ward") {
-        leafletProxy("sc_school_map") |>
-          addPolygons(data = wards_projected,
-                      color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                      label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                      layerId = wards_projected$ward, group = "school_areas"
-          )
-        
-        observe({
-          event <- input$sc_school_map_shape_click
-          
-          sel_school <- listed_data()$school_points |>
-            filter(ward == event$id)
-          
-          if (nrow(sel_school) > 0) {
-            
-            wards_re_add <- wards_projected |>
-              filter(ward == event$id)
-            
-            leafletProxy("sc_school_map") |>
-              removeShape(event$id) |>
-              addCircleMarkers(
-                data = sel_school, group = "selected",
-                radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
-                label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-                layerId = sel_school$id
-              ) |>
-              addPolygons(data = wards_re_add,
-                          color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                          label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                          layerId = wards_re_add$ward, group = "school_areas"
-              )
-            
-            selected_school <- sel_school$short_name
-            
-            plotly_school <- plotly_school_data() |>
-              filter(short_name %in% selected_school)
-            
-            # modifying restyle_school_colors to include new red point
-            restyle_school_colors_modify <- restyle_school_colors()
-            restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-            restyle_school_colors(restyle_school_colors_modify)
-            
-            plotly::plotlyProxy("sc_school_plot") |>
-              plotly::plotlyProxyInvoke(
-                method = "restyle",
-                list("marker.color" = list(restyle_school_colors())), list(0)
-              )
-            
-            sel_school_old(sel_school)
-          }
-        }) |>
-          bindEvent(input$sc_school_map_shape_click)
-      }
-      
-      if (input$school_areas == "No") {
-        observe({
-          event <- input$sc_school_map_marker_click
-          
-          
-          sel_school <- listed_data()$school_points |>
-            filter(id == event$id)
-          
-          
-          leafletProxy("sc_school_map") |>
-            addCircleMarkers(
-              data = sel_school, group = "selected",
-              radius = 5, color = "white", weight = 1, fillColor = "#be1e2e", fillOpacity = 0.8,
-              label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
-              layerId = sel_school$id
-            )
-          
-          selected_school <- sel_school$short_name
-          
-          plotly_school <- plotly_school_data() |>
-            filter(short_name == selected_school)
-          
-          # modifying restyle_school_colors to include new red point
-          restyle_school_colors_modify <- restyle_school_colors()
-          restyle_school_colors_modify[plotly_school$plotly_row] <- "#be1e2e"
-          restyle_school_colors(restyle_school_colors_modify)
-          
-          plotly::plotlyProxy("sc_school_plot") |>
-            plotly::plotlyProxyInvoke(
-              method = "restyle",
-              list("marker.color" = list(restyle_school_colors())), list(0)
-            )
-          
-          sel_school_old(sel_school)
-        }) |>
-          bindEvent(input$sc_school_map_marker_click)
       }
     }) |>
-      bindEvent(input$school_areas)
+      bindEvent(input$sc_school_wards, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    # click a ward to unpick it
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = setdiff(input$sc_school_wards, input$sc_school_map_shape_click$id))
+    }) |>
+      bindEvent(input$sc_school_map_shape_click)
+
+    # empty ward box on reset
+    observe({
+      updateSelectizeInput(session, "sc_school_wards", selected = character(0))
+    }) |>
+      bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
 
     # school highlight
     observeEvent(plotly::event_data("plotly_click", source = "sc_school"), {
@@ -3737,33 +3717,12 @@ platform for public reporting, equitable resource allocation, and data-driven de
       
       leafletProxy("sc_school_map") |>
         clearGroup("selected") |>
-          clearGroup("school_areas") |>
         addCircleMarkers(
           data = sel_school_old(),
           radius = 5, color = "white", weight = 1, fillColor = "#8856a7", fillOpacity = 0.8,
           label = ~ paste0(short_name, " | ", "Tract: ", sub("Census Tract ", "", tract), " | ", neighborhood, ", ", ward),
           layerId = sel_school_old()$id
         )
-        
-        if (input$school_areas == "Select by Tract") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = listed_data()$tract_areas,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Tract: ", sub("Census Tract ", "", tract)),
-                        layerId = listed_data()$tract_areas$tract, group = "school_areas"
-            )
-        }
-        
-        if (input$school_areas == "Select by Ward") {
-          
-          leafletProxy("sc_school_map") |>
-            addPolygons(data = wards_projected,
-                        color = "white", weight = 1, fillColor = "grey", fillOpacity = 0.5,
-                        label = ~ paste0("Ward: ", sub("Ward ", "", ward)),
-                        layerId = wards_projected$ward, group = "school_areas"
-            )
-        }
       }
     }) |>
       bindEvent(input$sc_school_x, input$sc_school_y, input$sc_shape_sector, input$sc_shape_band, input$clear_school_selection, ignoreInit = TRUE)
