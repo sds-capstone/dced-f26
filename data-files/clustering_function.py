@@ -135,7 +135,7 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
 
     # impute missing values with median
 
-    demographics.fillna(demographics.median())
+    demographics = demographics.fillna(demographics.median())
 
     if demographics.isna().any().any():
         raise ValueError(
