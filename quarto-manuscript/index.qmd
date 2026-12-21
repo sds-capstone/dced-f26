@@ -182,6 +182,8 @@ ggplot(tracts_neighborhoods, aes(x = n)) +
 #| label: tbl-summary-stats
 #| tbl-cap: "Summary Statistics for Key Variables"
 #| echo: false
+#| message: false
+#| warning: false
 
 library(dplyr)
 library(tidyverse)
@@ -211,6 +213,7 @@ While comparing our demographic and education-related variables at the tract lev
   
 ```{r}
 #| echo: false
+#| warning: false
 
 dcps_plot <- readRDS("../data-files/schools_with_geometry") |>
   st_drop_geometry() |>
@@ -222,12 +225,27 @@ dcps_plot <- readRDS("../data-files/schools_with_geometry") |>
 #| label: fig-ward-1
 #| fig-cap: "Economic Disadvantage and Chronic Absenteeism in Washington, D.C. Schools"
 #| echo: false
+#| warning: false
+#| message: false
+
+highlighted_schools <- dcps_plot |>
+  filter(school_code %in% c(261, 329)) |>
+  mutate(
+    school_label = case_when(
+      school_code == 261 ~ "Lafayette ES",
+      school_code == 329 ~ "Turner ES"
+    )
+  )
 
 ggplot(dcps_plot, aes(x = `Economically Disadvantaged Enrolled`, y = `Chronically Absent (K-12)`)) +
-  geom_point() +
+  geom_point(alpha = 0.7) +
+  geom_point(data = highlighted_schools,
+             aes(color = school_label),
+             size = 2.5) +
   facet_wrap(vars(ward)) +
   scale_y_continuous(labels = scales::percent_format(scale = 1)) +
-  scale_x_continuous(labels = scales::percent_format(scale = 1))
+  scale_x_continuous(labels = scales::percent_format(scale = 1)) +
+  theme_minimal()
 ```
 
 In @fig-ward-1, we see a positive correlation across all wards between the percent of economically disadvantaged students in a school and the percent of chronically absent students. This suggests that the impact of economic disadvantage on chronic absenteeism, and potential levers for supporting economically disadvantaged students’ attendance, may be compelling areas for further study. Additionally, we see economic disparities across wards; economically disadvantaged students are much more prevalent in Ward 7 and 8 schools than in, for example, Ward 3 schools.
@@ -236,13 +254,19 @@ In @fig-ward-1, we see a positive correlation across all wards between the perce
 #| label: fig-ward-2
 #| fig-cap: "English Language Learners and ELA Achievement in Washington, D.C. Schools"
 #| echo: false
+#| warning: false
+#| message: false
 
 ggplot(dcps_plot, aes(x = `English Learners Enrolled`, y = `Percent 3rd Graders Meeting or Exceeding ELA Requirements`)) + 
 geom_point() + 
+geom_point(data = highlighted_schools,
+             aes(color = school_label),
+             size = 2.5) +
 facet_wrap(vars(ward)) + 
 scale_y_continuous(labels = scales::percent_format(scale = 1)) + 
 scale_x_continuous(labels = scales::percent_format(scale = 1)) +
-labs(y = "3rd-Graders Meeting or Exceeding ELA Requirements")
+labs(y = "3rd-Graders Meeting or Exceeding ELA Requirements") +
+  theme_minimal()
 ```
 
 
