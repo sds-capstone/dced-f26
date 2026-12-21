@@ -71,12 +71,12 @@ All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial 
 
 ### Data Description
 
- To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different subdomains pertaining to demographics of upward mobility or their data sources. 
+ To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-domains pertaining to demographics of upward mobility or their data sources. Most of our data is as the tract-level, so we use polygons to project our data onto maps of D.C (@tbl-outcome-categories)
 
 | Variable | Unit | Source |
 |---|---|---|
 | **TRACT-LEVEL VARIABLES – POLYGON** | | |
-| Affordable Housing Units Constructed Since 2015 Per Capita | rate | Open Data DC |
+| Affordable Housing Units Constructed Since 2015 Per Capita | rate | Open Data DC
 | Land Use Diversity Score (0-1) | score (0-1) | Open Data DC |
 | Percent Positive Land Uses | percentage | Open Data DC |
 | Parks Per Capita | rate | Open Data DC |
@@ -94,56 +94,18 @@ All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial 
 | Employment Rate Age 25-29 | percentage | ACS |
 | High School Graduation Percentage | percentage | ACS |
 | Bachelor's or Higher Percentage | percentage | ACS |
-| *Access to School* | | |
-| Percent Tract Within 15-Minute Walk to School | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk to Modernized School | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 2-Minute Walk of School Crossing Guard | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Along Safe Route to School | percentage | Built Environment Indicators (ACS) |
-| *Parks & Recreation Access* | | |
-| Percent Tract Within 15-Minute Walk to Playground | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Recreation Center | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 10-Minute Walk of Park | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within ¼ Mile of Trail | percentage | Built Environment Indicators (ACS) |
-| *Safety & Wellness* | | |
-| Percent Tract Within 15-Minute Walk of Health Care Facility | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Mental Health Provider | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Police Department | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Fire Station | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 250 Feet of High Injury Network Corridor | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Liquor Store | percentage | Built Environment Indicators (ACS) |
-| *Access to Transit* | | |
-| Percent Tract Within 2-Minute Walk of Bus Stop | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Metro Station | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 5-Minute Walk of Capital Bikeshare Location | percentage | Built Environment Indicators (ACS) |
-| Percent Street Area With Bike Lanes | percentage | Built Environment Indicators (ACS) |
-| Percent Households With Work Commute Under 45 Mins | percentage | Built Environment Indicators (ACS) |
-| *Public Safety & Tract Infrastructure* | | |
-| Percent Buildings of Good Quality | percentage | Built Environment Indicators (ACS) |
-| Percent Homes Built Since 1970 | percentage | Built Environment Indicators (ACS) |
-| Percent 311 Calls Made for Sidewalk Repair | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 2-Minute Walk of Vacant or Blighted House | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 2-Minute Walk of Vacant Lot | percentage | Built Environment Indicators (ACS) |
-| Percent Sidewalks Within 30 Feet of Streetlight | percentage | Built Environment Indicators (ACS) |
-| Percent Tracts Alleys and Parking Lots | percentage | Built Environment Indicators (ACS) |
-| *Digital Access & Educational Resources* | | |
-| Percent Tract Within 15-Minute Walk of Library | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Wireless Hotspot | percentage | Built Environment Indicators (ACS) |
-| Percent Households With Broadband Internet | percentage | Built Environment Indicators (ACS) |
-| *Economic & Financial Access* | | |
-| Percent Tract Within 15-Minute Walk of Banking Institution | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Cash Checking Institution | percentage | Built Environment Indicators (ACS) |
-| Percent Housing Units Affordable | percentage | Built Environment Indicators (ACS) |
-| *Food Access* | | |
-| Percent Tract Within 15-Minute Walk of Farmers Market | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 5-Minute Walk of Restaurant | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Grocery Store | percentage | Built Environment Indicators (ACS) |
-| Percent Tract in Low Food Access Area | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within 15-Minute Walk of Healthy Corner Store | percentage | Built Environment Indicators (ACS) |
-| *Climate Resilience* | | |
-| Percent Tract With Tree Canopy | percentage | Built Environment Indicators (ACS) |
-| Percent Tract Within Floodplain | percentage | Built Environment Indicators (ACS) |
+| *Built Environment Indicators*
 | *Other* | | |
 | 2024 Voter Turnout (%) | percentage | DC Board of Elections |
+| **OTHER POLYGON DATA** | | |
+| Parks and Recreation Locations | map overlay, no units | Open Data DC |
+
+: Categorized Polygonal Variables {#tbl-outcome-categories}
+
+As seen below are block data is also polygonal, but is mostly comprised of 2020 ACS data (@tbl-block-categories). It represents the smallest square footage per unit in comparison to the neighborhood and ward level, but is limited in variables. These variables are displayed separately than our tract-level data for clarity in the dashboard. 
+
+| Variable | Unit | Source |
+|---|---|---|
 | **BLOCK LEVEL VARIABLES – POLYGON** | | |
 | Total Population | count | 2020 ACS |
 | Percent White Alone | percentage | 2020 ACS |
@@ -151,8 +113,13 @@ All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial 
 | Percent Asian Alone | percentage | 2020 ACS |
 | Percent Renter Occupied | percentage | 2020 ACS |
 | Percent Owner Occupied | percentage | 2020 ACS |
-| **OTHER POLYGON DATA** | | |
-| Parks and Recreation Locations | map overlay, no units | Open Data DC |
+
+: Categorized Block Variables {#tbl-block-categories}
+
+Lastly, our point data is mostly comprised of school-level data, but we also have air quality monitoring sites as well (@tbl-point-categories). This data is organized into three main categories: Attendance, Classroom Metrics, and Other.  
+
+| Variable | Unit | Source |
+|---|---|---|
 | **SCHOOL-LEVEL DATA – POINT** | | |
 | *Attendance* | | |
 | Chronic Absenteeism Rate | percentage | OSSE |
@@ -167,22 +134,19 @@ All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial 
 | School Level Economic Disadvantage | percentage | OSSE |
 | *Other* | | |
 | 2024 Air Quality Monitoring Sites | map overlay, no units | Open Data DC |
+: Categorized Point Data Variables {#tbl-point-categories}
 
-: Categorized Variables {#tbl-outcome-categories}
-
-
-  Ultimately, our tract-level data contains 54 different observable variables and 11,034 observations.
-
- Our point data belongs to 3 main categories: Attendance (D.C. School Level), Classroom Metrics (D.C. School Level), and Other (Air Quality Index Data from ACS).  
-  The last of our data is at the D.C. block level, taken from the 2020 decennial census. It represents the smallest square footage per unit in comparison to the neighborhood and ward level, but is limited in variables. This data includes: total population, percent white alone, percent black alone, percent asian alone, percent renter-occupied, and percent owner-occupied. 
+  Ultimately, our tract-level data contains 54 different observable variables. 
 
 #### Summary Statistics and Exploratory Data Analysis
-  Overall, our combined data contains 14,393 rows (observations), 53 variables, 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we have provided @fig-tracts below. 
+  Overall, our combined data contains 11,034 rows (observations), 54 variables, 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we have provided @fig-tracts below. 
   
 ```{r}
 #| label: fig-tracts
 #| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to in them."
 #| echo: false
+#| message: false
+#| warning: false
 
 library(tidyverse)
 library(scales)
@@ -198,7 +162,7 @@ ggplot(tracts_neighborhoods, aes(x = n)) +
                      expand = expansion(mult = c(0, 0.05))) +
   labs(
     x = "Count of Census Tracts in a Neighborhood",
-    y = "Number of Neighborhoods",
+    y = "Number of Neighborhoods"
   
   ) +
   theme_minimal(base_size = 9) +

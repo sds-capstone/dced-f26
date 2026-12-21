@@ -1875,7 +1875,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                    
                    
                    
-          )
+          
           ),
           
           
@@ -2140,7 +2140,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      style = "display: flex; justify-content: space-between; margin-top: 20px;",
                      actionButton("page_6_prev", "Prev")
                    )
-                   
+          )    )
           ),
         
           
@@ -2185,7 +2185,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       h4("Section 8: School-Level Results"),
       DT::DTOutput("school_results")
           
-        )
+        
     ),
 
       tabPanel("Next Steps",
