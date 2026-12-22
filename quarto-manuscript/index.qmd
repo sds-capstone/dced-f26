@@ -340,10 +340,10 @@ The dashboard provides several visualization options for multi-scale D.C. school
 
 ### Dashboard Layout
 
-An introductory tab outlines the dashboard’s purpose of exploring educational factors and upward mobility across scales, and groups available tract-level, block-level, and point/school-level data to give users an initial understanding of the visualizations possible within this dashboard. 
+An introductory tab (@fig-introductory_tab) outlines the dashboard’s purpose of exploring educational factors and upward mobility across scales, and groups available tract-level, block-level, and point/school-level data to give users an initial understanding of the visualizations possible within this dashboard. 
 
 ```{r}
-#| label: introductory_tab
+#| label: fig-introductory_tab
 #| fig-cap: "Introductory Tab"
 #| out-width: "80%"
 #| echo: false
@@ -354,10 +354,10 @@ knitr::include_graphics("images/introductory_tab.PNG")
 
 ```
 
-The side-by-side map tab allows users to select a geographic area, tract-level measures, and school-level measures using separate left-map and right-map control panels and variable dropdowns. With the tab, users can visually explore patterns between side-by-side maps as well as review accompanying summary statistic tables (count, median, mean, and standard deviation) and histograms. 
+The side-by-side map tab (@fig-side_by_side_1, @fig-side_by_side_2, @fig-side_by_side_3, @fig-side_by_side_4) allows users to select a geographic area, tract-level measures, and school-level measures using separate left-map and right-map control panels and variable dropdowns. With the tab, users can visually explore patterns between side-by-side maps as well as review accompanying summary statistic tables (count, median, mean, and standard deviation) and histograms. 
 
 ```{r}
-#| label: side_by_side_1
+#| label: fig-side_by_side_1
 #| fig-cap: "Side-By-Side Tab Controls"
 #| out-width: "80%"
 #| echo: false
@@ -369,7 +369,7 @@ knitr::include_graphics("images/side_by_side_tab_1.PNG")
 ```
 
 ```{r}
-#| label: side_by_side_2
+#| label: fig-side_by_side_2
 #| fig-cap: "Side-By-Side Tab Variable Menus"
 #| out-width: "80%"
 #| echo: false
@@ -380,7 +380,7 @@ knitr::include_graphics("images/side_by_side_tab_2.PNG")
 ```
 
 ```{r}
-#| label: side_by_side_3
+#| label: fig-side_by_side_3
 #| fig-cap: "Side-By-Side Tab Maps"
 #| out-width: "80%"
 #| echo: false
@@ -391,7 +391,7 @@ knitr::include_graphics("images/side_by_side_tab_3.PNG")
 ```
 
 ```{r}
-#| label: side_by_side_4
+#| label: fig-side_by_side_4
 #| fig-cap: "Side-By-Side Tab Histograms"
 #| out-width: "80%"
 #| echo: false
@@ -402,10 +402,10 @@ knitr::include_graphics("images/side_by_side_tab_4.PNG")
 ```
 
 
-The block and school breakdowns tab allows users to select block-level or school-level data to explore local variation within neighborhoods and wards on a map with the selected geography alongside summary statistics and histograms. 
+The block and school breakdowns tab (@fig-block_1, @fig-block_2) allows users to select block-level or school-level data to explore local variation within neighborhoods and wards on a map with the selected geography alongside summary statistics and histograms. 
 
 ```{r}
-#| label: block_1
+#| label: fig-block_1
 #| fig-cap: "Block Breakdown Tab Map"
 #| out-width: "80%"
 #| echo: false
@@ -416,7 +416,7 @@ knitr::include_graphics("images/block_tab_1.PNG")
 ```
 
 ```{r}
-#| label: block_2
+#| label: fig-block_2
 #| fig-cap: "Block Breakdown Tab Histogram"
 #| out-width: "80%"
 #| echo: false
@@ -427,11 +427,10 @@ knitr::include_graphics("images/block_tab_2.PNG")
 ```
 
 
-
-The linked scatterplots and maps tab lets users explore the distributions of two variables across census tracts or schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. Users can select to view point shapes by school sector (DCPS In-Boundary, DCPS Citywide, Public Charter) or by grade band, to explore patterns between different types of schools. The tab also includes interactive scatterplot matrices by tract and by school. Users can select three to four variables to explore pairwise relationships, correlations, and outliers.
+The linked scatterplots and maps tab (@fig-scatterplot_1, @fig-scatterplot_2, @fig-scatterplot_3, @fig-scatterplot_4) lets users explore the distributions of two variables across census tracts or schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. Users can select to view point shapes by school sector (DCPS In-Boundary, DCPS Citywide, Public Charter) or by grade band, to explore patterns between different types of schools. The tab also includes interactive scatterplot matrices by tract and by school. Users can select three to four variables to explore pairwise relationships, correlations, and outliers.
 
 ```{r}
-#| label: scatterplot_1
+#| label: fig-scatterplot_1
 #| fig-cap: "Tract-Level Scatterplots"
 #| out-width: "80%"
 #| echo: false
@@ -442,7 +441,7 @@ knitr::include_graphics("images/scatterplot_1.PNG")
 ```
 
 ```{r}
-#| label: scatterplot_2
+#| label: fig-scatterplot_2
 #| fig-cap: "School-Level Scatterplots"
 #| out-width: "80%"
 #| echo: false
@@ -453,7 +452,7 @@ knitr::include_graphics("images/scatterplot_2.PNG")
 ```
 
 ```{r}
-#| label: scatterplot_3
+#| label: fig-scatterplot_3
 #| fig-cap: "Scatterplot Matrices by Tract"
 #| out-width: "80%"
 #| echo: false
@@ -464,7 +463,7 @@ knitr::include_graphics("images/scatterplot_3.PNG")
 ```
 
 ```{r}
-#| label: scatterplot_4
+#| label: fig-scatterplot_4
 #| fig-cap: "Scatterplot Matrices by School"
 #| out-width: "80%"
 #| echo: false
@@ -476,15 +475,19 @@ knitr::include_graphics("images/scatterplot_4.PNG")
 
 
 The demographic clustering tab allows users to click through a guided hierarchical clustering analysis walkthrough, consisting of multiple pages, each targeting a different cluster. We identify four groups of schools with similar student demographics. Each group, or cluster, has a different demographic makeup:
-**Cluster 1 (110 schools):** These schools generally have moderate percentages of Black/African American, economically disadvantaged, and Hispanic/Latino students. 
-**Cluster 2 (25 schools):** These schools have higher percentages of Black/African American and economically disadvantaged students, as well as the highest average percentage of students with disabilities across the four groups. 
-**Cluster 3 (9 schools):** These schools have the second-highest percentages of Black/African American and economically disadvantaged students, but a lower average percentage of students with disabilities.
-**Cluster 4 (107 schools):** These schools have the highest average percentages of Black/African American and economically disadvantaged students, at 92% and 73%, respectively. However, they have a lower average percentage of students with disabilities (21%).
 
-On pages one and two, the individual clusters are visually represented on a map of D.C. and through a summary statistics table of demographic and educational attainment variables, respectively, with selection by cluster offered on both pages.
+***Cluster 1 (110 schools):** These schools generally have moderate percentages of Black/African American, economically disadvantaged, and Hispanic/Latino students. 
+
+***Cluster 2 (25 schools):** These schools have higher percentages of Black/African American and economically disadvantaged students, as well as the highest average percentage of students with disabilities across the four groups. 
+
+***Cluster 3 (9 schools):** These schools have the second-highest percentages of Black/African American and economically disadvantaged students, but a lower average percentage of students with disabilities.
+
+***Cluster 4 (107 schools):** These schools have the highest average percentages of Black/African American and economically disadvantaged students, at 92% and 73%, respectively. However, they have a lower average percentage of students with disabilities (21%).
+
+On pages one and two (@fig-clustering_1, @fig-clustering_2), the individual clusters are visually represented on a map of D.C. and through a summary statistics table of demographic and educational attainment variables, respectively, with selection by cluster offered on both pages.
 
 ```{r}
-#| label: clustering_1
+#| label: fig-clustering_1
 #| fig-cap: "Visualizing School Clustering"
 #| out-width: "80%"
 #| echo: false
@@ -495,7 +498,7 @@ knitr::include_graphics("images/clustering_1.PNG")
 ```
 
 ```{r}
-#| label: clustering_2
+#| label: fig-clustering_2
 #| fig-cap: "Summary Statistics by Cluster"
 #| out-width: "80%"
 #| echo: false
@@ -505,10 +508,10 @@ knitr::include_graphics("images/clustering_1.PNG")
 knitr::include_graphics("images/clustering_2.PNG")
 ```
 
-On pages three through six, we guide users through each individual cluster. First, we present the summary cluster’s educational attainment variable summary, which includes a statistical summary of each variable. 
+On pages three through six, we guide users through each individual cluster (@fig-clustering_3). First, we present the summary cluster’s educational attainment variable summary, which includes a statistical summary of each variable. 
 
 ```{r}
-#| label: clustering_3
+#| label: fig-clustering_3
 #| fig-cap: "Deep Dive Into Cluster 1"
 #| out-width: "80%"
 #| echo: false
@@ -519,10 +522,10 @@ knitr::include_graphics("images/clustering_3.PNG")
 ```
 
 
-Then, we visualize individual schools across each educational attainment category. A specific educational attainment variable can be chosen, and a scatterplot will display each school in that cluster’s estimate for that variable, with a map of these schools to the side. Users can explore the distributions of the chosen variable across census schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. 
+Then, we visualize individual schools across each educational attainment category (@fig-clustering_4). A specific educational attainment variable can be chosen, and a scatterplot will display each school in that cluster’s estimate for that variable, with a map of these schools to the side. Users can explore the distributions of the chosen variable across census schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. 
 
 ```{r}
-#| label: clustering_4
+#| label: fig-clustering_4
 #| fig-cap: "Individual School Performance"
 #| out-width: "80%"
 #| echo: false
@@ -532,10 +535,10 @@ Then, we visualize individual schools across each educational attainment categor
 knitr::include_graphics("images/clustering_4.PNG")
 ```
 
-Next, users can again select an educational attainment variable, and we plot the schools that are outperforming the average of that cluster. Beside this visualization, we have an interactive table displaying each school’s estimate in the chosen variable alongside click-to-highlight linking between the map and the table. 
+Next, users can again select an educational attainment variable, and we plot the schools that are outperforming the average of that cluster (@fig-clustering_5). Beside this visualization, we have an interactive table displaying each school’s estimate in the chosen variable alongside click-to-highlight linking between the map and the table. 
 
 ```{r}
-#| label: clustering_5
+#| label: fig-clustering_5
 #| fig-cap: "Outperforming Schools"
 #| out-width: "80%"
 #| echo: false
@@ -545,10 +548,10 @@ Next, users can again select an educational attainment variable, and we plot the
 knitr::include_graphics("images/clustering_5.PNG")
 ```
 
-We provide the user with suggested future directions by displaying a table containing all schools outperforming their cluster mean in three or more measures of educational attainment, sorted by schools with the highest count of outperforming measures. 
+We provide the user with suggested future directions (@fig-clustering_6) by displaying a table containing all schools outperforming their cluster mean in three or more measures of educational attainment, sorted by schools with the highest count of outperforming measures. 
 
 ```{r}
-#| label: clustering_6
+#| label: fig-clustering_6
 #| fig-cap: "Suggested Future Directions"
 #| out-width: "80%"
 #| echo: false
@@ -558,10 +561,10 @@ We provide the user with suggested future directions by displaying a table conta
 knitr::include_graphics("images/clustering_6.PNG")
 ```
 
-Finally, we provide a next steps tab that allows the users to upload any more relevant or up-to-date data they see fit, as well as corresponding instructions. There are multiple upload sections where users can upload their tract data, school data, point data, block data, and new year school data. 
+Finally, we provide a next steps tab (@fig-clustering_7) that allows the users to upload any more relevant or up-to-date data they see fit, as well as corresponding instructions. There are multiple upload sections where users can upload their tract data, school data, point data, block data, and new year school data. 
 
 ```{r}
-#| label: clustering_7
+#| label: fig-clustering_7
 #| fig-cap: "Recommended Next Steps"
 #| out-width: "80%"
 #| echo: false
@@ -571,10 +574,10 @@ Finally, we provide a next steps tab that allows the users to upload any more re
 knitr::include_graphics("images/clustering_7.PNG")
 ```
 
-If the user chooses to upload a new year of school-level data, we have a final tab that will rerun a hierarchical clustering analysis of their chosen data. The analysis will automatically choose the cluster assignments based on the highest silhouette score. This tab will then display the clustering output with cluster assignments corresponding to each school included in the data. Additionally, it will display the number of chosen clusters, corresponding silhouette scores, Kruskal-Wallis H-test [@kruskalwallishtest], demographic results, and educational attainment results. 
+If the user chooses to upload a new year of school-level data, we have a final tab (@fig-clustering_8) that will rerun a hierarchical clustering analysis of their chosen data. The analysis will automatically choose the cluster assignments based on the highest silhouette score. This tab will then display the clustering output with cluster assignments corresponding to each school included in the data. Additionally, it will display the number of chosen clusters, corresponding silhouette scores, Kruskal-Wallis H-test [@kruskalwallishtest], demographic results, and educational attainment results. 
 
 ```{r}
-#| label: clustering_8
+#| label: fig-clustering_8
 #| fig-cap: "Rerun Clustering"
 #| out-width: "80%"
 #| echo: false
