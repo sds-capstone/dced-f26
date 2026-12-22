@@ -3526,7 +3526,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         values_vector <- c("2024 Air Quality Monitoring Sites",
                            "Parks and Recreation Locations")
         
-        if (!file.exists(here::here("data-files", "new_point_data"))) {
+        if (file.exists(here::here("data-files", "new_point_data"))) {
         
         new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
         
