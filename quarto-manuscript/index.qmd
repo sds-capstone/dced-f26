@@ -343,7 +343,13 @@ The same can be done on the school level or on the point data below the tract-le
 Through hierarchical agglomerative clustering, we observe 4 demographic school clusters. Cluster 1 consists of 110 schools, and its most notable demographic distribution is characterized by middle ranges of  `Black/African-American Enrolled`,  `Economically Disadvantaged Enrolled`, and `Hispanic\Latino of any race Enrolled`. Cluster 2 holds 25 schools and has a higher percent of Black, economically disadvantaged, and the highest of all clusters' percentage of students with disabilities. The smallest cluster has only 9 schools and the second-highest percentage of black and economically disadvantaged students, but a lower mean of students with disabilities.  The final cluster, 4, contains 107 schools and has the highest mean of black and economically disadvantaged students at 92% and 73%, respectively, and a lower 21% mean of students with disabilities. 
 To better understand educational attainment diversity in schools with similar demographics, we investigate each cluster in terms of educational attainment variables. We use a Kruskal-Wallis H-test [@kruskalwallishtest] to assess whether educational attainment differs significantly across clusters (seen below)
 
-```{R}
+```{r}
+#| label: tbl-kruskal-stats
+#| tbl-cap: "Kruskal-Wallis Test Results for each educational attainment variable in clusters."
+#| echo: false
+#| message: false
+#| warning: false
+
 library(dplyr)
 library(kableExtra)
 
@@ -362,27 +368,25 @@ kruskal_df <- tibble::tribble(
   "CLASS - Pre-K Instructional Support", 16.858, 0.00076
 )
 
-kruskal_df %>%
+kruskal_df |>
   mutate(
-    # Format H-statistic to 3 decimal places
+    
     H_display = sprintf("%.3f", H_statistic),
-    # Format p-value to 5 decimal places and append * if < 0.5
     p_display = ifelse(
       p_value < 0.5,
       paste0(sprintf("%.5f", p_value), "*"),
       sprintf("%.5f", p_value)
     )
-  ) %>%
-  select(Variable, H_display, p_display) %>%
+  ) |>
+  select(Variable, H_display, p_display) |>
   kbl(
     col.names = c("Variable", "H-Statistic", "P-Value"),
     align = c("l", "r", "r"),
-    caption = "Kruskal-Wallis Test Results for each educational attainment variable in clusters."
-  ) %>%
-  kable_classic(full_width = FALSE, html_font = "Arial") %>%
-  row_spec(0, bold = TRUE, background = "#f2f2f2") %>%
-  column_spec(1, width = "20em") %>%
-  column_spec(2:3, width = "7em") %>%
+  ) |>
+  kable_classic(full_width = FALSE, html_font = "Spectral") |>
+  row_spec(0, bold = TRUE, background = "#f2f2f2") |>
+  column_spec(1, width = "20em") |>
+  column_spec(2:3, width = "7em") |>
   footnote(
     general = "* p < 0.5",
     general_title = ""
@@ -393,7 +397,13 @@ There is a statistically significant difference between clusters for the educati
 
 
 We also observe individual school-level differences within each cluster to look into schools outperforming their demographic peers. The schools with the highest differences in performance from the cluster mean are: Friendship PCS - Blow Pierce Elementary, Hyde-Addison Elementary School, BASIS DC Public Charter School, and Bridges Public Charter School. Their individual differences and performances can be seen in _____
-```{R}
+```{r}
+#| label: tbl-performance-stats
+#| tbl-cap: "Top overall performing schools in educational attainment for each cluster."
+#| echo: false
+#| message: false
+#| warning: false
+
 library(dplyr)
 library(kableExtra)
 
@@ -404,20 +414,19 @@ school_df <- tibble::tribble(
   "BASIS DC Public Charter School", 2, 6.056503, 1.211301,
   "Bridges Public Charter School", 3, 2.794266, 0.931422
 )
-school_df %>%
+school_df |>
   mutate(
     overall_difference = sprintf("%.3f", overall_difference),
     overall_performance = sprintf("%.3f", overall_performance)
-  ) %>%
+  ) |>
   kbl(
     col.names = c("School Name", "Cluster", "Overall Difference", "Overall Performance"),
-    align = c("l", "c", "r", "r"),
-    caption = "Top overall performing schools in educational attainment for each cluster."
-  ) %>%
-  kable_classic(full_width = FALSE, html_font = "Arial") %>%
-  row_spec(0, bold = TRUE, background = "#f2f2f2") %>%
-  column_spec(1, width = "16em") %>%
-  column_spec(2, width = "5em") %>%
+    align = c("l", "c", "r", "r")
+  ) |>
+  kable_classic(full_width = FALSE, html_font = "Spectral") |>
+  row_spec(0, bold = TRUE, background = "#f2f2f2") |>
+  column_spec(1, width = "16em") |>
+  column_spec(2, width = "5em") |>
   column_spec(3:4, width = "7em")
 ```
 These results give us target schools to look into for examples of what is causing better educational outcomes with similar demographics. We hope to use these results to inform future policymaking. 
