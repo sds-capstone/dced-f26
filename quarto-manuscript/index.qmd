@@ -476,13 +476,13 @@ knitr::include_graphics("images/scatterplot_4.PNG")
 
 The demographic clustering tab allows users to click through a guided hierarchical clustering analysis walkthrough, consisting of multiple pages, each targeting a different cluster. We identify four groups of schools with similar student demographics. Each group, or cluster, has a different demographic makeup:
 
-***Cluster 1 (110 schools):** These schools generally have moderate percentages of Black/African American, economically disadvantaged, and Hispanic/Latino students. 
+* Cluster 1 (110 schools): These schools generally have moderate percentages of Black/African American, economically disadvantaged, and Hispanic/Latino students. 
 
-***Cluster 2 (25 schools):** These schools have higher percentages of Black/African American and economically disadvantaged students, as well as the highest average percentage of students with disabilities across the four groups. 
+* Cluster 2 (25 schools): These schools have higher percentages of Black/African American and economically disadvantaged students, as well as the highest average percentage of students with disabilities across the four groups. 
 
-***Cluster 3 (9 schools):** These schools have the second-highest percentages of Black/African American and economically disadvantaged students, but a lower average percentage of students with disabilities.
+* Cluster 3 (9 schools): These schools have the second-highest percentages of Black/African American and economically disadvantaged students, but a lower average percentage of students with disabilities.
 
-***Cluster 4 (107 schools):** These schools have the highest average percentages of Black/African American and economically disadvantaged students, at 92% and 73%, respectively. However, they have a lower average percentage of students with disabilities (21%).
+* Cluster 4 (107 schools): These schools have the highest average percentages of Black/African American and economically disadvantaged students, at 92% and 73%, respectively. However, they have a lower average percentage of students with disabilities (21%).
 
 On pages one and two (@fig-clustering_1, @fig-clustering_2), the individual clusters are visually represented on a map of D.C. and through a summary statistics table of demographic and educational attainment variables, respectively, with selection by cluster offered on both pages.
 
