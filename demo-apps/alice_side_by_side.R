@@ -217,7 +217,7 @@ dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet =
   mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
   select(SCHOOL_ID, geometry)
 
-charter_locations <- arc_select(arc_open("https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/1"), fields = "SCHOOL_ID") |>
+charter_locations <- readRDS(here::here("data-files", "charter_locations")) |>
   st_transform(4326) |>
   mutate(SCHOOL_ID = as.integer(SCHOOL_ID)) |>
   select(SCHOOL_ID, geometry)
@@ -3991,7 +3991,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         new_points_pal <- colorNumeric(
           palette = c("#FF99E4", "#FF1DC4", "#B60086", "#620048"),
-          domain = new_point_data_filtered$variable
+          domain = new_point_data_filtered$estimate
         )
         m <- m |>
           addCircleMarkers(
@@ -3999,14 +3999,14 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             radius = 7,
             color = "black",
             weight = 1,
-            fillColor = ~ new_points_pal(variable),
+            fillColor = ~ new_points_pal(estimate),
             fillOpacity = 0.9,
             label = ~short_name
           ) |>
           addLegend(
             data = new_point_data_filtered,
             pal = new_points_pal,
-            values = ~variable,
+            values = ~estimate,
             title = show_new_points,
             position = "bottomright"
           )
@@ -4197,9 +4197,15 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
     })
     
     
-    point_overlay_outcome_vars <- c(
+    point_overlay_outcome_vars <- reactive({
+      vars_start <- c(
       "2024 Air Quality Monitoring Sites", "Parks and Recreation Locations"
     )
+      if (file.exists(here::here("data-files", "new_point_data"))) {
+        vars_start <- c(vars_start, unique(readRDS(here::here("data-files", "new_point_data"))$variable))
+      }
+      return(vars_start)
+      })
     
     # left side data
     filtered_ind <- reactive({
@@ -4207,28 +4213,37 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       req(input$area_ind)
       var <- input$var_left
       # Fallback background map if an overlay is selected - simran is changing this eventually so they can pick background map + overlay
-      if (var %in% point_overlay_outcome_vars) {
+      if (var %in% point_overlay_outcome_vars()) {
+        
         var <- "Poverty Rate (%)"
       }
       if (var %in% indicator_vars()) {
+        
         d <- listed_data()$school_all |> 
           filter(variable == var)
+        
         if (input$area_ind != "Citywide") {
+          
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
         validate(need(nrow(d) > 0, "No schools with data for this variable in this area."))
       } else {
         d <- listed_data()$data |> filter(variable == var)
         if (input$area_ind != "Citywide") {
+          print("test0")
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
         if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+          
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
         } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
+          
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area, .default = NA), summary_type = "percent land")
         } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
+          
           d <- d |> mutate(var_count = estimate * pop, summary_type = "per capita")
         } else {
+          
           d <- d |> mutate(var_count = NA, summary_type = "none")
         }
       }
@@ -4252,7 +4267,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         var <- input$var_right
       }
       
-      if (var %in% point_overlay_outcome_vars) {
+      if (var %in% point_overlay_outcome_vars()) {
         var <- "Poverty Rate (%)"
       }
       
