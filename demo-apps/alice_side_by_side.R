@@ -238,6 +238,12 @@ school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), col
   transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
   distinct(SCHOOL_ID, .keep_all = TRUE)
 
+# score ranges to midpoints
+clean_score <- function(x) {
+  x <- recode(x, "<1%" = "0.5", "<5%" = "2.5", "<=10%" = "5", ">=90%" = "95", ">95%" = "97.5", ">99%" = "99.5")
+  suppressWarnings(as.numeric(x))
+}
+
 prep_geom <- function(x, id_col, var_name) {
   x |>
     filter(!st_is_empty(geometry), !is.na(estimate)) |>
@@ -1363,7 +1369,7 @@ load <- function(new_data) {
                         "CLASS - Pre-K Instructional Support" = "CLASS Metric - Pre-K Instructional Support"
       ),
       # n<10 making NA
-      estimate = suppressWarnings(as.numeric(Metric.Score)),
+      estimate = clean_score(Metric.Score),
       SCHOOL_ID = as.integer(School.Code),
       short_name = School.Name
     ) |>
@@ -1408,7 +1414,7 @@ load <- function(new_data) {
     ) |>
     mutate(
       variable = Metric,
-      estimate = suppressWarnings(as.numeric(Metric.Score)),
+      estimate = clean_score(Metric.Score),
       SCHOOL_ID = as.integer(School.Code),
       short_name = School.Name
     ) |>
