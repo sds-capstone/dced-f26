@@ -3249,7 +3249,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
             # plotlyOutput("cluster_map"),
             
             h4("Section 5:Demographic Characteristics"),
-            DT::DTOutput("demographic_summary"),
+            DT::DTOutput("demographic_summary_rerun"),
             
             h4("Section 6: Educational Outcomes"),
             DT::DTOutput("outcome_summary"),
@@ -6373,12 +6373,12 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       })
       
       
-      output$demographic_summary <- DT::renderDT({
+      output$demographic_summary_rerun <- DT::renderDT({
         
         req(clustering_results())
         
         DT::datatable(
-          clustering_results()$demographic_summary,
+          clustering_results()$demographic_summary_rerun,
           options = list(
             pageLength = 15,
             scrollX = TRUE
