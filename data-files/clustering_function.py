@@ -317,7 +317,7 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
     'outcome_summary': outcome_summary,
     'cluster_sizes': cluster_sizes,
     'kruskal_results': kruskal_results,
-    'silhoutte': best_silhouette,
+    'silhouette': best_silhouette,
     'silhouette_results': silhouette_results,
     'n_clusters': best_k,
     'demographics_scaled': demographics_scaled
