@@ -3830,7 +3830,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
   
     # 4.1.2 Make Map Function for each Dataset ====
 
-    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
 
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
@@ -4298,7 +4298,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             is_new_point <- var
           }
         }
-        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
+        make_map(filtered_ind(), show_air_quality = is_air, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     
@@ -4329,7 +4329,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             is_new_point <- var
           }
           }
-        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
+        make_map(filtered_out(), show_air_quality = is_air, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     output$stats_out <- renderTable({ make_stats(filtered_out()) })
