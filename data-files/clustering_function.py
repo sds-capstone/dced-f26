@@ -82,9 +82,9 @@ def make_summary(data, variables, cluster_col = 'cluster'):
         summary['variables'] = var
         summaries.append(summary)
     
-    return pd.concat(summaries, ignore_index=True)[
+    return pd.concat(summaries, ignore_index=True)[[
         cluster_col, 'variables', 'mean', 'median', 'std', 'count'
-    ]
+    ]]
 
 
 # clustering function
@@ -150,7 +150,7 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
   ]
 
     transformer = PowerTransformer(method = 'yeo-johnson')
-    demographics[skewed_features] = transformer.fit_transform(demographics[skewed_features])
+    demographics[features_to_transform] = transformer.fit_transform(demographics[features_to_transform])
 
     # standardize
 
