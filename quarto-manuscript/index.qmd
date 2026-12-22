@@ -702,24 +702,25 @@ Studying outlier schools identified in our clustering analysis could provide a l
 Overall, this project addresses the need for ward- and neighborhood-level detail that broader city-level tools miss. By bringing together 54 community and educational measures across 206 census tracts, 107 neighborhoods, 8 wards, census blocks, and individual schools into an interactive dashboard, alongside demographic school groupings, we give residents, researchers, and policymakers a clear way to spot local gaps and guide educational resources to where they are needed most. 
 
 
-## Ethical statement {.appendix}
+## Ethical Statement {.appendix}
 
-Working with granular spatial, socioeconomic, and education data from a city that demonstrates stark racial and economic segregation carries ethical responsibility. Throughout the process of data preparation and dashboard design, we identified several areas of ethical consideration:
+Working with granular spatial, socioeconomic, and educational data from a city that demonstrates stark racial and economic segregation carries ethical responsibility. Throughout the process of data preparation and dashboard design, we identified several areas of ethical consideration:
 
-* We adhere to OSSE’s Student Privacy and Data Suppression Policy by treating all `n< 10` cells as missing data. This is an important ethical practice in regards to privacy protection, however it does create an ethical trade-off where small cohorts of specialized student populations (for example students with disabilities in smaller schools) may not be present in the dashboard’s visualizations, potentially masking the needs of these students in resource allocation decisions.
+* We adhere to OSSE’s Student Privacy and Data Suppression Policy by treating all `n< 10` cells as missing data. This is an important ethical practice with regard to privacy protection; however, it does create an ethical trade-off where small cohorts of specialized student populations (for example, students with disabilities in smaller schools) may not be present in the dashboard’s visualizations, potentially masking the needs of these students in resource allocation decisions.
 
-* Aggregating data across blocks, tracts, neighborhoods, and wards introduces risk that users will misattribute outcomes geographically. In D.C., school choice and charter school enrollment mean that many students commute across ward boundaries, and attributing a school’s test scores or chronic absenteeism rate solely to the census tract in which it physically sits can cause improper identification of root causes, and misdirect resources and interventions.
+* Aggregating data across blocks, tracts, neighborhoods, and wards introduces risk that users will misattribute outcomes geographically. In D.C., school choice and charter school enrollment mean that many students commute across ward boundaries, and attributing a school’s test scores or chronic absenteeism rate solely to the ward or census tract in which it physically sits can cause improper identification of root causes and misdirect resources and interventions.
 
-* Relying on ACS data estimates means some neighborhoods have larger margins of error associated with ACS data due to lower survey response rates. Because the dashboard does not display these margins of error, users may treat less precise estimates with the same confidence as more reliable data, which could be misleading when response rates vary widely across neighborhoods.
+* Relying on ACS data estimates means that some neighborhoods have larger margins of error associated with ACS data due to lower survey response rates [@uscensus_acs_handbook]. Because the dashboard does not display these margins of error, users may treat less precise estimates with the same confidence as more reliable data, which could be misleading when response rates vary widely across neighborhoods.
 
-* Publicly mapping poverty, crime, chronic absenteeism, and low test proficiency at the neighborhood, block, and school levels can inadvertently reinforce harmful stereotypes in areas currently under-resourced. Presenting demographic variables alongside academic outcomes without providing historical context risks encouraging narratives that attribute inequities in outcomes to residents and families, rather than systemic conditions. 
+* Publicly mapping poverty, crime, chronic absenteeism, and low test proficiency at the neighborhood, block, and school levels can inadvertently reinforce harmful stereotypes in areas currently under-resourced. Presenting demographic variables alongside academic outcomes without providing historical context risks encouraging narratives that attribute inequities in outcomes to residents and families, rather than to structural conditions. 
 
 * It is possible that grouping schools using hierarchical clustering and highlighting outliers within clusters may carry risks if used punitively rather than as a way to identify resource needs. Because these clusters rely on a limited set of quantitative indicators, they do not capture all aspects of school quality, and using them to penalize lower-performing schools could deepen existing inequities.
 
 
+
 ## Acknowledgements {.appendix}
 
-We would like to acknowledge Abdul-Karim Ewing Boyd, Rory Lawless, and the Office of the Deputy Mayor for Education in the District of Columbia for the opportunity to work with them on this project, and for their guidance and direction throughout.  We would also like to acknowledge Ben Baumer and Albert Kim for their support. 
+We would like to acknowledge the Office of the Deputy Mayor for Education and the Smith College Department of Statistical and Data Sciences for making this project possible. We would also like to thank Abdul-Karim Ewing-Boyd and Rory Lawless for the opportunity to work with them, and for their guidance and direction throughout. Thank you to Smith College Professors Ben Baumer and Albert Kim for their support and academic guidance.
 
 ## References {.unnumbered}
 
