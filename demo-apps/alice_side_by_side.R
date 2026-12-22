@@ -2323,7 +2323,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
                   
                 )
@@ -2444,7 +2443,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
                   tags$li("Child Development Centers Per Capita"),
-                  tags$li("Crimes Per Capita in 2025"),
                   tags$li("Transit Stops Per Capita"),
                   
                 )
@@ -3378,7 +3376,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
           ),
           nav_menu(
             title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -3452,7 +3450,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
           ),
           nav_menu(
             title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -3528,7 +3526,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         values_vector <- c("2024 Air Quality Monitoring Sites",
                            "Parks and Recreation Locations")
         
-        if (!file.exists(here::here("data-files", "new_point_data"))) {
+        if (file.exists(here::here("data-files", "new_point_data"))) {
         
         new_point_vars <- unique(readRDS(here::here("data-files", "new_point_data"))$variable)
         
@@ -3555,7 +3553,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         nav_menu(
           title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
         ),
         nav_menu(
           title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -3629,7 +3627,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Public Safety & Neighborhood Quality", style = "color: #c0504d"),
-            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita", "Crimes Per Capita in 2025"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Land Use Diversity Score (0-1)", "Percent Positive Land Uses", "Parks Per Capita"), inline = TRUE))
           ),
           nav_menu(
             title = tags$b("Transportation & Recreational Access", style = "color: #1d497d"),
@@ -3752,7 +3750,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       original_tract_vector <- c(
         "Bachelor's or Higher Percentage",
         "Child Development Centers Per Capita",
-        "Crimes Per Capita in 2025",
         "Employment Rate Age 20-24",
         "Employment Rate Age 25-29",
         "High School Graduation Percentage",
@@ -3833,7 +3830,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
   
     # 4.1.2 Make Map Function for each Dataset ====
 
-    make_map <- function(map_data, show_schools = FALSE, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
 
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
@@ -4255,6 +4252,10 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         var <- input$var_right
       }
       
+      if (var %in% point_overlay_outcome_vars) {
+        var <- "Poverty Rate (%)"
+      }
+      
       if (var %in% indicator_vars()) {
         d <- listed_data()$school_all |> filter(variable == var)
         if (area_out != "Citywide") {
@@ -4297,7 +4298,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             is_new_point <- var
           }
         }
-        make_map(filtered_ind(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
+        make_map(filtered_ind(), show_air_quality = is_air, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     
@@ -4328,7 +4329,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             is_new_point <- var
           }
           }
-        make_map(filtered_out(), show_air_quality = is_air, show_schools = FALSE, show_parks = is_parks, show_new_points = is_new_point)
+        make_map(filtered_out(), show_air_quality = is_air, show_parks = is_parks, show_new_points = is_new_point)
       }
     })
     output$stats_out <- renderTable({ make_stats(filtered_out()) })
@@ -4667,8 +4668,8 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         text = ~ paste0(
           short_name,
           ifelse(is.na(group), "", paste0("<br>", group)),
-          "<br>", input$school_x, ": ", round(x, 2),
-          "<br>", input$school_y, ": ", round(y, 2)
+          "<br>", school_x, ": ", round(x, 2),
+          "<br>", school_y, ": ", round(y, 2)
         ),
         hoverinfo = "text", showlegend = FALSE,
         marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
