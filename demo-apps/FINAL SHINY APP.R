@@ -3843,22 +3843,17 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
 
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
-
-      # Una, this is Alice! I realized the problem was that the second statement was supposed to be an "if else"
-      # If is a point shapefile, will show circles
-      if (all(st_geometry_type(map_data) == "POINT")) {
-        # Una, this is Alice! I realized the problem was that the second statement was supposed to be an "if else"
-        # If is a point shapefile, will show circles
+      if (unique(map_data$variable) %in% listed_data()$data$variable) {
         m <- leaflet(map_data) |>
           leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-          addCircles(
-            color = ~ pal(estimate), radius = 250, fillOpacity = 0.9,
+          addPolygons(
+            color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
             label = ~ paste0(
               short_name, " | ",
               case_when(dollars == TRUE ~ "$",
                 .default = ""
               ),
-              case_when(!isna(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
+              case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
                 .default = "No data"
               ),
               case_when(percent == TRUE ~ "%",
@@ -3866,49 +3861,26 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
               )
             )
           ) |>
-          addLegend(pal = pal, values = ~data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-      } else {
-        # If it is a polygod shapefile, will show polygons
-
-        if (unique(map_data$variable) %in% listed_data()$data$variable) {
-          m <- leaflet(map_data) |>
-            leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-            addPolygons(
-              color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
-              label = ~ paste0(
-                short_name, " | ",
-                case_when(dollars == TRUE ~ "$",
-                  .default = ""
-                ),
-                case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
-                  .default = "No data"
-                ),
-                case_when(percent == TRUE ~ "%",
-                  .default = ""
-                )
+          addLegend(pal = pal, values = ~listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
+      } else if (unique(map_data$variable) %in% listed_data()$block_long$variable) {
+        m <- leaflet(map_data) |>
+          leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+          addPolygons(
+            color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
+            label = ~ paste0(
+              short_name, " | ",
+              case_when(dollars == TRUE ~ "$",
+                .default = ""
+              ),
+              case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
+                .default = "No data"
+              ),
+              case_when(percent == TRUE ~ "%",
+                .default = ""
               )
-            ) |>
-            addLegend(pal = pal, values = ~listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-        } else if (unique(map_data$variable) %in% listed_data()$block_long$variable) {
-          m <- leaflet(map_data) |>
-            leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-            addPolygons(
-              color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
-              label = ~ paste0(
-                short_name, " | ",
-                case_when(dollars == TRUE ~ "$",
-                  .default = ""
-                ),
-                case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
-                  .default = "No data"
-                ),
-                case_when(percent == TRUE ~ "%",
-                  .default = ""
-                )
-              )
-            ) |>
-            addLegend(pal = pal, values = ~listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-        }
+            )
+          ) |>
+          addLegend(pal = pal, values = ~listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
       }
 
       if (show_parks) {
