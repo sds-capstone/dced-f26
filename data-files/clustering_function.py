@@ -310,7 +310,6 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
         performance_scores.mean(axis=1)
     )
     
-    
 
     return {
     'schools': schools_numeric,
