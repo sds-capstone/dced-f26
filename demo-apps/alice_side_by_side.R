@@ -3750,7 +3750,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       original_tract_vector <- c(
         "Bachelor's or Higher Percentage",
         "Child Development Centers Per Capita",
-        "Crimes Per Capita in 2025",
         "Employment Rate Age 20-24",
         "Employment Rate Age 25-29",
         "High School Graduation Percentage",
