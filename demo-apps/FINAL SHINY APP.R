@@ -1,4 +1,4 @@
-# run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
+# run in console - shiny::runApp("demo-apps/FINAL SHINY APP.R")
 
 # RUN python_setup.R before running the code now to connect your python environment to R so that we can load my python source code - ayla
 # 1. Packages ----
@@ -2411,7 +2411,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
                   tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
-                  tags$li("Percent Tracts Alleys and Parking Lots")
+                  tags$li("Percent Tract Alleys and Parking Lots")
                 ),
                 tags$i("Digital Access & Educational Resources"),
                 tags$ul(
