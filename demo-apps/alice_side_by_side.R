@@ -1110,7 +1110,7 @@ load <- function(new_data) {
       rename("SCHOOL_ID" = "School Code") |>
       mutate(variable = "Percent 3rd Grade Students Meeting/Exceeding ELA Requirements") 
     
-    clean_3rd_ela$Percent <- as.integer(gsub("[<>%]", "", clean_3rd_ela$Percent))
+    clean_3rd_ela$Percent <- as.integer(clean_score(clean_3rd_ela$Percent))
    
     
     dcps_locs <-   st_read(here::here("data-files", "dcps_geom"), quiet = TRUE) |>
@@ -1139,7 +1139,7 @@ load <- function(new_data) {
       rename("SCHOOL_ID" = "School Code") |>
       mutate(variable = "Percent 8th Grade Students Meeting/Exceeding Algebra Requirements") 
     
-    clean_8th_math$Percent <- as.integer(gsub("[<>%]", "", clean_8th_math$Percent))
+    clean_8th_math$Percent <- as.integer(clean_score(clean_8th_math$Percent))
     
     
     
