@@ -32,7 +32,7 @@ demographic_vars = [
 outcome_vars = [
     'Four-Year Graduation Rate',
     'Five-Year Graduation Rate',
-    '6-Month Postsecondary Enrollment (2023-24 Graduates)',
+    '6-Month Postsecondary Enrollment',
     'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
     'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
     'Chronically Absent (K-12)',
@@ -149,7 +149,7 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
       if v in demographics.columns
   ]
 
-    transformer = PowerTransformer(methods = 'yeo-johnson')
+    transformer = PowerTransformer(method = 'yeo-johnson')
     demographics[skewed_features] = transformer.fit_transform(demographics[skewed_features])
 
     # standardize
