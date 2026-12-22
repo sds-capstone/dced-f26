@@ -3343,70 +3343,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     
     # 4.1.1 Reactive Filters for Maps ----
-    # reactive filter for map1
-    filtered1 <- reactive({
-      d <- listed_data()$data |> filter(variable == input$var1)
-      if (input$area1 != "Citywide") {
-        # only rows where column name matches for ward
-        d <- d |> filter(neighborhood == input$area1 | ward == input$area1)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-    # same thing for filter 
-    filtered2 <- reactive({
-      d <- listed_data()$data |> filter(variable == input$var2)
-      if (input$area2 != "Citywide") {
-        d <- d |> filter(neighborhood == input$area2 | ward == input$area2)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-    
     output$tract_vars_left <- renderUI({
       
       choices_list <- list(
@@ -4120,99 +4056,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
     }
     
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
-    # two maps output
-    output$map1 <- renderLeaflet({
-      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
-    })
-    output$map2 <- renderLeaflet({
-      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
-    })
-
-    # two summary stats output
-    output$stats1 <- renderTable({
-      make_stats(filtered1())
-    })
-    output$stats2 <- renderTable({
-      make_stats(filtered2())
-    })
-
-    # two histogram output
-    output$hist1 <- renderPlot({
-      make_hist(filtered1())
-    })
-    output$hist2 <- renderPlot({
-      make_hist(filtered2())
-    })
-
-    # overall percent output
-    output$pct1 <- renderText({
-      if (unique(filtered1()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered1()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered1()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    output$pct2 <- renderText({
-      if (unique(filtered2()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered2()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered2()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    
     # 4.1.4.1 Indicator and Outcome Comparison Tab ====
-    # indicator side- school points for the attendance and CLASS scores
-    filtered_ind <- reactive({
-      req(input$area_ind)
-      req(input$ind_var)
-      d <- listed_data()$school_indicators |> filter(variable == input$ind_var)
-      if (input$area_ind != "Citywide") {
-        d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
-      }
-      req(nrow(d) > 0)
-      d
-    })
-
-    # outcome side- same as filtered1 but w the outcome inputs
-    filtered_out <- reactive({
-      d <- listed_data()$data |> filter(variable == input$out_var)
-      if (input$area_out != "Citywide") {
-        d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-
     # map for the school points, make_map uses data for the colors so needed a separate one
     make_school_map <- function(map_data) {
       # colors use all schools for that variable so they stay the same when you change area
@@ -4229,39 +4073,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         addLegend(pal = pal, values = all_vals, title = unique(map_data$variable), labFormat = labelFormat(suffix = suffix))
     }
 
-    # indicator outputs
-    output$map_ind <- renderLeaflet({
-      make_school_map(filtered_ind())
-    })
-    output$stats_ind <- renderTable({
-      make_stats(filtered_ind())
-    })
-    output$hist_ind <- renderPlot({
-      make_hist(filtered_ind())
-    })
-
-    # outcome outputs
-    output$map_out <- renderLeaflet({
-      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_parks = input$show_parks_out)
-    })
-    output$stats_out <- renderTable({
-      make_stats(filtered_out())
-    })
-    output$hist_out <- renderPlot({
-      make_hist(filtered_out())
-    })
-    output$pct_out <- renderText({
-      if (unique(filtered_out()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered_out()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered_out()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    
     # 4.1.4.2 Indicator & Outcome Comparison Tab - Alternative UI
     
     # defining indicator variables
