@@ -309,10 +309,12 @@ def run_clustering(data_path, min_clusters = 3, max_clusters = 10):
     schools_numeric['overall_performance'] = (
         performance_scores.mean(axis=1)
     )
+    
+    
 
     return {
     'schools': schools_numeric,
-    'demographic_summary': demographic_summary_rerun,
+    'demographic_summary_rerun': demographic_summary,
     'outcome_summary': outcome_summary,
     'cluster_sizes': cluster_sizes,
     'kruskal_results': kruskal_results,
