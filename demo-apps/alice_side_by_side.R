@@ -399,7 +399,11 @@ load <- function(new_data) {
     # Geometry- shapefile instead of dataset
     # variable called shortname- shortens name of census tract like tract 1 etc
     # st transform from sf package, transforming everything to default coordinates
-    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent White Only" = "DP05_0037P", "Percent Foreign-Born" = "DP02_0094P",
+    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent Foreign-Born" = "DP02_0094P",
+      # race, only hispanic includes hispanic people
+      "Percent Black/African American" = "DP05_0097P", "Percent Hispanic/Latino (Regardless of Race)" = "DP05_0090P", "Percent White (Non-Hispanic)" = "DP05_0096P", "Percent Asian" = "DP05_0099P",
+      # native, pacific islander, some other, two or more
+      "Other 1" = "DP05_0098P", "Other 2" = "DP05_0100P", "Other 3" = "DP05_0101P", "Other 4" = "DP05_0102P",
       # employment rate = employment/population ratio (S2301_C03), all races and sexes
       "Employment Rate Age 20-24" = "S2301_C03_003", "Employment Rate Age 25-29" = "S2301_C03_004",
       # educational attainment = % of population 25+ with HS diploma (or equivalent) or higher / bachelor's or higher, all races and sexes
@@ -409,6 +413,13 @@ load <- function(new_data) {
       st_transform(crs = 4326) |>
       select(c(variable, estimate, short_name, TRACTCE, geometry))
     
+    # adding up other race
+    data <- data |>
+      mutate(variable = if_else(str_starts(variable, "Other "), "Percent All Other Race", variable)) |>
+      group_by(variable, short_name) |>
+      mutate(estimate = sum(estimate)) |>
+      ungroup() |>
+      distinct(variable, short_name, .keep_all = TRUE)
 
     data <- data |>
       left_join(tract_weighted, by = "TRACTCE") |>
