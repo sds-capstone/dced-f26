@@ -1,42 +1,22 @@
-@online{Census2023ACSDT5Y2023,
-  author  = {{U.S. Census Bureau}},
-  title   = {Gini Index of Income Inequality},
-  year    = {2023},
-  publisher = {U.S. Department of Commerce},
-  url     = {https://data.census.gov/table/ACSDT5Y2023.B19083?q=income+inequality&g=010XX00US%240500000},
-  urldate = {2026-11-05},
-  note    = {American Community Survey 5-Year Estimates, Table B19083}
+@misc{Census2023ACSDT5Y2023,
+    author={U.S. Census Bureau, U.S. Department of Commerce},
+    title={Gini Index of Income Inequality},
+    howpublished={U.S. Census Bureau},
+    url={https://data.census.gov/table/ACSDT5Y2023.B19083?q=income+inequality&g=010XX00US$0500000},
+    note={Accessed on 5 November 2026}
 }
 
-@online{santillo2022washingtondc,
-  author  = {Santillo, Miranda and Zhong, Mingli and Cohen, Oriya},
-  title   = {Washington, {DC}, Has Glaring Financial Health Inequities. So Do Most {American} Cities},
-  date    = {2022-10-06},
-  publisher = {Urban Institute},
-  titleaddon = {Urban Wire},
-  url     = {https://www.urban.org/urban-wire/washington-dc-has-glaring-financial-health-inequities-so-do-most-american-cities}
+@misc{santillo2022washingtondc, 
+    author = {Santillo, Miranda and Zhong, Mingli and Cohen, Oriya}, title = {Washington, DC, Has Glaring Financial Health Inequities. So Do Most American Cities.}, 
+    howpublished = {Urban Wire}, publisher = {Urban Institute}, year = {2022}, month = {October}, day = {6}, 
+    url = {https://www.urban.org/urban-wire/washington-dc-has-glaring-financial-health-inequities-so-do-most-american-cities} 
 }
 
-@online{naveed2017income,
-  author  = {Naveed, Minahil},
-  title   = {Income Inequality in {DC} Highest in the Country},
-  date    = {2017-12-15},
-  publisher = {DC Fiscal Policy Institute},
-  url     = {https://dcfpi.org/all/income-inequality-dc-highest-country-2/}
-}
-
-@online{edscape,
-  author  = {{Office of the Deputy Mayor for Education}},
-  title   = {{EDScape}},
-  year    = {2026},
-  url     = {https://edscape.dc.gov/}
-}
-
-@online{opendatadc,
-  author  = {{Office of the Chief Technology Officer}},
-  title   = {{Open Data DC}},
-  year    = {2026},
-  url     = {https://opendata.dc.gov/}
+@article{naveed2017income,
+    title={Income inequality in DC highest in the country},
+    author={Naveed, Minahil},
+    journal={DC Fiscal Policy Institute},
+    year={2017}
 }
 
 @Manual{tigris,
@@ -79,6 +59,7 @@
     volume = {10},
     number = {1},
   }
+
 @Manual{leaflet,
     title = {leaflet: Create Interactive Web Maps with the JavaScript 'Leaflet'
 Library},
@@ -87,6 +68,28 @@ Library},
     note = {R package version 2.2.3},
     url = {https://CRAN.R-project.org/package=leaflet}
 }
+
+@Book{plotly,
+    author = {Carson Sievert},
+    title = {Interactive Web-Based Data Visualization with R, plotly,
+      and shiny},
+    publisher = {Chapman and Hall/CRC},
+    year = {2020},
+    isbn = {9781138331457},
+    url = {https://plotly-r.com},
+  }
+
+
+
+@article{sklearn, 
+    title = {Scikit-learn: Machine Learning in {P}ython}, 
+    author = {Pedregosa, F. and Varoquaux, G. and Gramfort, A. and Michel, V. and Thirion, B. and Grisel, O. and Blondel, M. and Prettenhofer, P. and Weiss, R. and Dubourg, V. and Vanderplas, J. and Passos, A. and Cournapeau, D. and Brucher, M. and Perrot, M. and Duchesnay, E.},
+    journal = {Journal of Machine Learning Research}, 
+    volume = {12}, 
+    pages = {2825--2830}, 
+    year = {2011}
+ }
+
 @Manual{r,
     title = {R: A Language and Environment for Statistical Computing},
     author = {{R Core Team}},
@@ -105,22 +108,97 @@ Library},
     url = {https://doi.org/10.3102/10769986023002170},
     pages = {170-192},
     volume = {23},
-    number = {2},
+    number = {2}
   }
 
-@misc{census2020decennial,
-  author = {{U.S. Census Bureau}},
-  title = {2020 Census Redistricting Data (PL 94-171)},
-  year = {2021},
-  url = {https://census.gov},
-  note = {Accessed via tidycensus}
+@misc{urban_upward_mobility, 
+    author = {{Urban Institute}}, 
+    title = {Upward Mobility Data Dashboard}, 
+    year = {2026}, howpublished = {Urban Institute}, 
+    url = {https://upward-mobility.urban.org/}, 
+    urldate = {2026-12-21} 
+
 }
 
+@misc{osse_suppression_policy, 
+    author = {{Office of the State Superintendent of Education}}, 
+    title = {Student Privacy and Data Suppression Policy}, 
+    year = {n.d.}, howpublished = {District of Columbia}, 
+    url = {https://osse.dc.gov/sites/default/files/dc/sites/osse/service_content/attachments/OSSE%20Student%20Privacy%20and%20Data%20Suppression%20Policy.pdf}, 
+    urldate = {2026-12-21} 
+}
+
+@book{uscensus_acs_handbook, 
+    author = {{U.S. Census Bureau}}, 
+    title = {Understanding and Using American Community Survey Data: What All Data Users Need to Know}, 
+    year = {2020}, 
+    publisher = {U.S. Government Printing Office}, 
+    address = {Washington, DC}, 
+    url = {https://www.census.gov/content/dam/Census/library/publications/2020/acs/acs_general_handbook_2020.pdf} }
+
+@techreport{monarrez2021, 
+    author = {Monarrez, Tom{\'a}s and Chien, Carina}, 
+    title = {Dividing Lines: Racially Unequal School Boundaries in {US} Public School Systems}, 
+    institution = {Urban Institute}, 
+    year = {2021}, 
+    month = {sep}, 
+    url = {https://www.urban.org/sites/default/files/2022-03/dividing-lines-racially-unequal-school-boundaries-in-us-public-school-systems.pdf} }
+
+@misc{RoryLawlessGist, 
+    author = {Lawless, Rory}, 
+    title = {Population-weighted interpolation with tidycensus::interpolate_pw()}, 
+    year = {2026}, 
+    howpublished = {\url{https://github.com}}, 
+    note = {GitHub Gist, accessed December 21, 2026} }
+
+@misc{myschooldc_keyterms, 
+    author = {{My School DC}}, 
+    title = {Key Terms}, year = {2026}, 
+    howpublished = {District of Columbia Public School Lottery}, 
+    url = {https://www.myschooldc.org/faq/key-terms}, 
+    urldate = {2026-12-21} }
+
+@techreport{dcpolicycenter_boundaries, 
+    author = {{D.C. Policy Center}}, 
+    title = {The Role of School Boundaries in the {D}istrict of {C}olumbia}, 
+    institution = {D.C. Policy Center}, 
+    year = {2023}, 
+    month = {jan}, 
+    url = {https://www.dcpolicycenter.org/publications/school-boundaries/} }
+    
 @Manual{DT,
-    title = {DT: A Wrapper of the JavaScript Library 'DataTables'},
-    author = {Yihui Xie and Joe Cheng and Xianying Tan and Garrick
-      Aden-Buie},
-    year = {2026},
-    note = {R package version 0.34.1.9000},
-    url = {https://github.com/rstudio/dt},
-  }
+  title  = {{DT}: A Wrapper of the JavaScript Library 'DataTables'},
+  author = {Yihui Xie and Joe Cheng and Xianying Tan and Garrick Aden-Buie},
+  year   = {2025},
+  note   = {R package version 0.34.0},
+  url    = {https://github.com/rstudio/DT},
+  doi    = {10.32614/CRAN.package.DT}
+}
+
+@misc{dme_edscape,
+  author       = {{Office of the Deputy Mayor for Education}},
+  title        = {{EdScape}},
+  year         = {2026},
+  howpublished = {Government of the District of Columbia},
+  url          = {https://edscape.dc.gov/},
+  note         = {Accessed December 22, 2026}
+}
+
+@misc{opendatadc,
+  author       = {{Office of the Chief Technology Officer}},
+  title        = {{Open Data DC}},
+  year         = {2026},
+  howpublished = {Government of the District of Columbia},
+  url          = {https://opendata.dc.gov/},
+  note         = {Accessed December 22, 2026}
+}
+
+@misc{census2020decennial,
+  author       = {{U.S. Census Bureau}},
+  title        = {{2020 Census} Demographic and Housing Characteristics},
+  year         = {2023},
+  howpublished = {U.S. Department of Commerce},
+  url          = {https://data.census.gov/},
+  note         = {Accessed via the Census Bureau Data API; verify exact table/file name and release date if available}
+}
+    

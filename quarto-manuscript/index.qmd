@@ -1,5 +1,5 @@
 ---
-title: Visualizing Educational Attainment as a Lever for Upward Mobility in the District of Columbia
+title: Education and Upward Mobility in D.C -- An Interactive Data Visualization
 author:
   - name: Úna Gogstetter
     corresponding: true
@@ -28,7 +28,7 @@ abstract: >
   
   Many data-driven projects do not examine data with such granularity as the school, census tract, block, or neighborhood level. Projects such as the Urban Institute’s Upward Mobility Dashboard help policymakers understand conditions affecting upward mobility. However, many of these projects only cover data at the county level, not the census tract level.
   
-  Our project seeks to visualize and model the impacts of key educational conditions and levers on upward mobility and educational attainment outcomes. We use data pulled from the school, block, tract, neighborhood, and ward levels to model this for the Department of the Deputy Mayor for Education for the District of Columbia.
+  Our project seeks to visualize the relationships between educational conditions and outcomes in upward mobility and educational attainment. We use data pulled from the school, block, tract, neighborhood, and ward levels to model this for the Department of the Deputy Mayor for Education for the District of Columbia.
 
 date: last-modified
 bibliography: references.bib
@@ -43,31 +43,39 @@ format:
 
 ## Introduction
 
-In the District of Columbia (D.C.), significant disparities in resources and economic mobility steer various realities of opportunity for residents across the entire district. Furthermore, aggregated citywide statistics often mask the contrasts between local metrics, losing spatial inequities through broad averages in data analysis. This oversimplification can be observed when exploring poverty and income across the district. 
+In the District of Columbia (D.C.), significant disparities in resources and economic mobility shape various realities of opportunity for residents across the entire district. Furthermore, aggregated citywide statistics often mask the contrasts between local metrics, obscuring spatial inequities through broad averages in data analysis. This oversimplification can be observed when exploring poverty and income across the district. 
 
-D.C. exhibits one of the highest levels of income inequality in the United States, where household income in the highest quintile exceeds that of the lowest quintile by nearly 29 times [@santillo2022washingtondc]. D.C.’s Gini coefficient — which is a value between 0 and 1 where 1 signifies the greatest income inequality — is 0.51 [@Census2023ACSDT5Y2023]. The county encompassing the District of Columbia is above the 95th percentile for income inequality (as measured by the Gini coefficient) among all counties in the United States [@Census2023ACSDT5Y2023]. These economic gaps are heavily spatialized across the city's eight wards; for instance, poverty concentrations predominantly cluster east of the Anacostia River in Wards 7 and 8 [@naveed2017income]. Since commonly reported citywide metrics average out these regional divides, effective policy design requires granular spatial analysis to reveal how opportunity drivers and community resources are distributed across specific neighborhoods.
+D.C. exhibits one of the highest levels of income inequality in the United States, where household income in the highest quintile is nearly 29 times that of the lowest quintile [@santillo2022washingtondc]. D.C.’s Gini coefficient — which is a value between 0 and 1 where 1 signifies the greatest income inequality — is 0.51 [@Census2023ACSDT5Y2023]. The county encompassing the District of Columbia is above the 95th percentile for income inequality (as measured by the Gini coefficient) among all counties in the United States [@Census2023ACSDT5Y2023]. These economic gaps are heavily spatialized across the city's eight wards; for instance, poverty concentrations predominantly cluster east of the Anacostia River in Wards 7 and 8 [@naveed2017income]. Since commonly reported citywide metrics average out these regional divides, effective policy design requires granular spatial analysis to reveal how opportunity drivers and community resources are distributed across specific neighborhoods.
   
-Because educational access and environment serve as catalysts for upward economic mobility, these systemic resource disparities directly impact outcomes across D.C.’s public education system. To address these structural inequities, the Office of the District of Columbia Deputy Mayor for Education (DME) works to create conditions that support academic acceleration across the PreK–12 public education system. The Office of the District of Columbia Deputy Mayor for Education (DME) works to create conditions that support educational attainment and academic acceleration at the PreK-12 levels, focusing on schools and their surrounding neighborhoods as sites for social and economic justice. This work relies on granular place-based insights to inform targeted policymaking, funding initiatives, and community programming, and ensure these programs are guided to areas of need.
+A 2021 Urban Institute report analyzes how school attendance boundaries shape racial and socioeconomic segregation across U.S. public school systems [@monarrez2021]. Due to centuries of federal policies, discriminatory lending practices (i.e., redlining), displacement caused by local urban planning, and gentrification, D.C. remains heavily segregated. Attendance boundaries and feeder patterns determine which schools students attend. Accordingly, schools are drastically geographically divided by race and socioeconomic status. Inequalities between schools in staffing, funding, educational program offerings, student discipline rates, and other resources are also geographically linked. Thus, a student's experience of the public school system is heavily dependent on where they live.
 
 
-### Relevant work
 
-National data visualization platforms such as the Urban Institute’s Upward Mobility Data Dashboard provide helpful insights into key predictors of mobility indicators, but lack the neighborhood resolution required for D.C.’s urban landscape. Without multi-scalar analytical tools that synthesize local education and socio-economic outcomes simultaneously, government agencies face challenges in identifying where and how targeted interventions can close persistent opportunity gaps.
+There are three types of public schools in D.C.: DCPS In-Boundary schools, DCPS citywide schools, and public charter schools. DCPS In-Boundary schools are by-right neighborhood schools based on home address. DCPS citywide schools grant admission based on the “My School DC lottery” and school performance criteria, not geographic location. Public charter schools are independently operated as their own Local Education Agencies (LEAs), are open to all D.C. residents regardless of address, and admit students solely through the My School DC lottery [@myschooldc_keyterms, @dcpolicycenter_boundaries].
 
-### Our contribution
+To provide context and illustrate our methodology, we will reference two D.C. schools throughout this paper: Anita J. Turner Elementary School and Lafayette Elementary School. Anita J. Turner Elementary is a DCPS In-Boundary school serving students in Pre-K to 3rd grade. It is the largest elementary school in the Congress Heights neighborhood, within Ward 8. Lafayette is another In-Boundary Pre-K-5 school. It is located in the Chevy Chase neighborhood, within Ward 4. As Congress Heights and Chevy Chase are on opposite ends of the city, they represent two very demographically different spatial regions. 
 
-To bridge this gap, we collaborated with the DME to reimagine the Urban Institute’s Upward Mobility Dashboard at the local level. We specifically explore the impact of educational factors on upward mobility across the District of Columbia by aggregating disparate indicators into a unified structure across census tract, neighborhood, ward, and citywide scales. We created a public-facing web application that illustrates variations in opportunity and offers statistical analysis tools that can be used to evaluate how targeted policy interventions can close gaps in opportunity, providing a localized platform for public reporting, equitable resource allocation, and data-driven decision-making.
+Because educational access and environment serve as catalysts for upward economic mobility, these systemic resource disparities directly impact outcomes across D.C.’s public education system. To address these structural inequities, the Office of the District of Columbia Deputy Mayor for Education (DME) works to create conditions that support educational attainment and upward mobility at the PreK-12 levels, focusing on schools and their surrounding neighborhoods as sites for social and economic justice. This work relies on granular place-based insights to inform targeted policymaking, funding initiatives, and community programming.
+
+### Relevant Work
+
+National data visualization platforms such as the Urban Institute’s Upward Mobility Data Dashboard [@urban_upward_mobility] provide helpful insights into key predictors of upward mobility, but lack the small scale suitable for analyzing D.C.’s urban landscape. Without multi-scalar analytical tools that synthesize local educational and socio-economic outcomes, government agencies face challenges in identifying where and how targeted interventions can close persistent opportunity gaps.
+
+### Our Contribution
+
+To bridge this gap, we collaborated with the DME to reimagine the Urban Institute’s Upward Mobility Dashboard at the local level. We specifically explore the relationships between education and upward mobility across the District of Columbia by aggregating disparate indicators into a unified structure across census tract, neighborhood, ward, and citywide scales. We created a public-facing web application that illustrates variations in opportunity and offers statistical analysis tools that can be used to evaluate how targeted policy interventions can close gaps in opportunity, providing a localized platform for public reporting, equitable resource allocation, and data-driven decision-making.
 
 
 ## Data {#sec-data}
 
 ### Data Sources 
 
-We pull data from many different sources. For more generalized data from Washington, D.C., we use the 2020 decennial census data, which holds the most recent census information. We pull census data for every defined census tract in Washington, D.C., which is a complete count of every resident. We note that decennial census data has the lowest margin of error, as it is a complete count of the Washington, D.C., population, but it can still have discrepancies in census boundaries between years. For more up-to-date information, we use data from the American Community Survey (ACS) in 2024 to observe more accurate indicators of modern D.C. environments. The ACS allows us to collect more recent information, but it represents only a small subset of the D.C. population, as it is an annual survey that is optionally completed. 
+We pull data from many different sources. For more generalized data on Washington, D.C., we use 2020 decennial census data retrieved through the Census Bureau API using `tidycensus` [@tidycensus]. We pull census data for every defined census tract in Washington, D.C., which includes a complete count of every resident. Using decennial census data involves a small margin of error in comparison to other data recording methods, as it is a complete count of the Washington, D.C., population. For more up-to-date information, we use data from the American Community Survey (ACS) in 2024 to observe more accurate indicators of modern D.C. environments. The ACS allows us to collect more recent information, but it represents only a small subset of the D.C. population, as it is an annual survey that is optionally completed [@uscensus_acs_handbook]. 
   
-  Additionally, we incorporate data from both EdScape and Open Data DC and identified variables that seemed the most important for the goals of the project. Open Data DC is managed by the Enterprise Data team in the Office of the Chief Technology Officer and uses city government open data [@opendatadc]. ED Scape, created by the Office of the Deputy Mayor of Education (DME), carries downloadable data sets from the DME specific to schools in Washington, DC [@edscape]. 
+ Additionally, we incorporate data from both EdScape and Open Data DC and identify variables that seem the most important for the goals of the project. Open Data DC is managed by the Enterprise Data team in the Office of the Chief Technology Officer and uses city government open data [@opendatadc]. EDScape, created by the Office of the Deputy Mayor for Education (DME), carries downloadable datasets from the DME specific to schools in Washington, DC [@dme_edscape]. 
 
-All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial Census are categorized by census tract, which we weighted by population to fit into their respective D.C. ward or neighborhood. In D.C., there are 8 wards with roughly equal populations, representing the 8 administrative and electoral districts making up the city. Neighborhoods are unofficial designations that do not represent administrative districts and have broader populations and size, but were aggregated using the same methodology. The dashboard also includes a limited set of variables counted by census blocks, which are much smaller units that make up a census tract, but include less data for privacy concerns. However, neither tracts, neighborhoods, nor wards can be cleanly matched to each other because they do not share the same boundaries. Blocks are our smallest visual data and refer to the minimal amount of area completely surrounded by streets. Cumulatively, we organized our data to be counted in estimates of census tract or school populations, percentages, or counts in a specific D.C. ward, block, tract, or neighborhood.
+All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial Census are categorized by census tract, ward, or neighborhood. In D.C., there are 8 wards with roughly equal populations, representing the 8 administrative and electoral districts making up the city. Neighborhoods are unofficial designations that do not represent administrative districts and have broader populations and size. The dashboard also includes a limited set of census block-level variables. Census blocks are much smaller units that make up a census tract, but include less data for privacy concerns. However, neither tracts, nor neighborhoods, nor wards can be cleanly matched to each other because they do not share the same boundaries. 
+Blocks are our smallest geographic unit, where each block represents a single land area bounded on all sides by streets. 
 
 ```{r}
 #| label: fig-boundaries
@@ -80,10 +88,9 @@ knitr::include_graphics("images/dc_ward_boundaries.png")
 
 ```
 
-
 ### Data Description
 
- To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-domains pertaining to demographics of upward mobility or their data sources. Most of our data is as the tract-level, so we use polygons to project our data onto maps of D.C (@tbl-outcome-categories)
+To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-categories based on their domain (e.g. education, demographics, economic outcomes, etc). Most of our data are at the tract level, and are visualized through polygons (@tbl-outcome-categories).
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -114,7 +121,7 @@ knitr::include_graphics("images/dc_ward_boundaries.png")
 
 : Categorized Polygonal Variables {#tbl-outcome-categories}
 
-As seen below are block data is also polygonal, but is mostly comprised of 2020 ACS data (@tbl-block-categories). It represents the smallest square footage per unit in comparison to the neighborhood and ward level, but is limited in variables. These variables are displayed separately than our tract-level data for clarity in the dashboard. 
+As seen below, our block data are also polygonal, but are mostly comprised of 2020 ACS data (@tbl-block-categories). Block-level data represent the smallest square footage per unit in comparison to the neighborhood and ward level, but are limited in variables. These variables are displayed separately from our tract-level data for clarity in the dashboard. 
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -128,7 +135,7 @@ As seen below are block data is also polygonal, but is mostly comprised of 2020 
 
 : Categorized Block Variables {#tbl-block-categories}
 
-Lastly, our point data is mostly comprised of school-level data, but we also have air quality monitoring sites as well (@tbl-point-categories). This data is organized into three main categories: Attendance, Classroom Metrics, and Other.  
+Lastly, our point data are mostly school-level data, with the exception of air quality monitoring sites (@tbl-point-categories). The school-level point data are organized into three main categories: Attendance, Classroom Metrics, and Other.  
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -148,14 +155,15 @@ Lastly, our point data is mostly comprised of school-level data, but we also hav
 | 2024 Air Quality Monitoring Sites | map overlay, no units | Open Data DC |
 : Categorized Point Data Variables {#tbl-point-categories}
 
-  Ultimately, our tract-level data contains 54 different observable variables. 
+ In total, our tract-level data includes 54 observable variables. 
 
 #### Summary Statistics and Exploratory Data Analysis
-  Overall, our combined data contains 11,034 rows (observations), 54 variables, 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we have provided @fig-tracts below. 
-  
+
+  Overall, our combined data contains 11,034 observations, each representing an individual geographic unit or point location across 54 variables, covering 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we provide @fig-tracts below. 
+
 ```{r}
 #| label: fig-tracts
-#| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to in them."
+#| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to them."
 #| echo: false
 #| message: false
 #| warning: false
@@ -185,11 +193,10 @@ ggplot(tracts_neighborhoods, aes(x = n)) +
   ) 
   
 ```
-  
-  Because census tracts contain roughly similar populations, we can understand the population distribution across neighborhoods in the D.C. area. It can be seen that most neighborhoods are made up of 1-2 census tracts, but some have as many as 8-9 tracts making them up. When looking into inequities across all of D.C., it is important to understand the population distribution and demographics. We account for these population differences by weighting 2020 census tracts by population. 
-  
-  For simplicity, the table below will contain 6 key variables that represent each of our tract-level categories: poverty, percent foreign-born, parks per capita, child development centers per capita, percent tract within a 15-minute walk of a health care facility, and one point variable: chronic absenteeism rate. 
-  
+Census tracts are designed to contain roughly similar populations, but their actual geographic size can vary. As seen in @fig-tracts, most D.C. neighborhoods comprise one or two tracts, though some include eight or nine.  This structure allows for a more granular look at individual neighborhoods and helps pinpoint how localized patterns contribute to broader inequities across D.C.
+
+For simplicity, (@tbl-summary-stats) below contains 6 key variables that represent each of our tract-level categories: poverty, percent foreign-born, parks per capita, child development centers per capita, percent of tracts within a 15-minute walk of a health care facility, and one point variable: chronic absenteeism rate. 
+
 ```{r}
 #| label: tbl-summary-stats
 #| tbl-cap: "Summary Statistics for Key Variables"
@@ -219,10 +226,11 @@ summary_stats <- key_variables_df |>
 
 kable(summary_stats, col.names = c("Variable", "Mean", "Median", "Standard Deviation", "Minimum", "Maximum"))
 ```
-  In @tbl-summary-stats, we show a quick summary of the statistics between our key variables. We can see that there is high variation in most of the data, with standard deviations in the 10s and 20s. Additionally, a lot of our percentages have minimums of 0% and maximums of 100%, highlighting the variety within the D.C. tract environments.
 
-While comparing our demographic and education-related variables at the tract level is difficult because the education variables are by school, we do have some demographic information by school. @fig-ward-1 and @fig-ward-2 below show scatterplots showing correlation (or lack thereof) between various demographic variables and various educational outcomes among DC K–12 students. Each point represents a school, and the graph is faceted by the ward each school is located within.
-  
+@tbl-summary-stats summarizes our key variables across D.C. census tracts. Most show substantial variation in their estimates, with minimums generally being at or around 0% and the maximums being at or close to 100%. For example, the share of students chronically absent has a mean of 38.20% and a standard deviation of 20.4 percentage points, with values ranging from 6.40% to 98.40%. Several variables are also skewed. The mean poverty rate (16.40%) is well above the median (11.10%), suggesting a small number of very high-poverty tracts. In contrast, the median share of a tract within a 15-minute walk of a health care facility is 99.99%, well above the mean of 88.60%, meaning that most tracts have near-complete access while a few have very little. Transit stops per capita is near zero for the typical tract (median 0.00) but reaches 0.97 in at least one census tract. Together, these wide ranges highlight why granular mapping is necessary rather than relying on citywide averages alone.
+
+While comparing our demographic and education-related variables at the tract level is difficult because the education variables are by school, we do have some demographic information by school. @fig-ward-1 and @fig-ward-2 show scatterplots displaying correlation (or lack thereof) between various demographic variables and various educational outcomes among D.C. K–12 students. Each point represents a school, and the graph is faceted by the ward each school is located within.
+
 ```{r}
 #| echo: false
 #| warning: false
@@ -260,7 +268,7 @@ ggplot(dcps_plot, aes(x = `Economically Disadvantaged Enrolled`, y = `Chronicall
   theme_minimal()
 ```
 
-In @fig-ward-1, we see a positive correlation across all wards between the percent of economically disadvantaged students in a school and the percent of chronically absent students. This suggests that the impact of economic disadvantage on chronic absenteeism, and potential levers for supporting economically disadvantaged students’ attendance, may be compelling areas for further study. Additionally, we see economic disparities across wards; economically disadvantaged students are much more prevalent in Ward 7 and 8 schools than in, for example, Ward 3 schools.
+In @fig-ward-1, we see a positive correlation across all wards between the percent of economically disadvantaged students in a school and the percent of chronically absent students. This suggests that the association between economic disadvantage and chronic absenteeism, and so potential levers for supporting economically disadvantaged students’ attendance, may be compelling areas for further study. Additionally, we observe economic disparities across wards; Ward 7 and 8 schools have higher rates of student economic disadvantage than, for example, Ward 3 or Ward 4. This is exhibited in Lafayette ES and Anita J. Turner ES, which are highlighted in @fig-ward-1. It can be seen that Anita J. Turner ES’s student body consists of over 75% economically disadvantaged students and exhibits a chronic absenteeism rate of around 50%. This is consistent with the economic indicators of Ward 8, which exhibits higher unemployment and lower median household income relative to nearby wards in D.C. This is contrasted by a more affluent Ward 4 school like Lafayette ES, which has a low percentage of economically disadvantaged students and a low percentage of students that are chronically absent. 
 
 ```{r}
 #| label: fig-ward-2
@@ -281,67 +289,306 @@ labs(y = "3rd-Graders Meeting or Exceeding ELA Requirements") +
   theme_minimal()
 ```
 
-
-  
-  As aforementioned, D.C. is characterized by its variable discrepancies across the city. This is highlighted in @fig-ward-2, where we see great variation across wards in whether or not 3rd-graders are meeting ELA requirements. Notably, nearly every school in Wards 1, 7, and 8 has less than 50% of students meeting requirements, while nearly every school in Ward 3 has more than 50% of students meeting requirements. Interestingly, the relationship between percent English-learners and percent meeting ELA requirements seems to vary across wards, suggesting that other variables are also at play in terms of whether or not 3rd-graders tend to meet ELA requirements.
+As noted above, D.C. is characterized by its stark disparities across the city. This is highlighted in @fig-ward-2, where we see great variation across wards in whether 3rd-graders are meeting ELA requirements. Notably, nearly every school in Wards 1, 7, and 8 has less than 50% of students meeting requirements, while nearly every school in Ward 3 has more than 50% of students meeting requirements. We see that Anita J. Turner ES in Ward 8 has almost 0% of 3rd-graders meeting or exceeding ELA requirements, while Lafayette ES has almost 75% of its students meeting or exceeding their requirements. Interestingly, the relationship between percent English learners and percent meeting ELA requirements seems to vary across wards, suggesting that other variables are also at play in terms of whether or not 3rd-graders tend to meet ELA requirements.
   
   
 ## Methods {#sec-methods}
 
-We developed an interactive data exploration dashboard in R to examine how educational and upward mobility factors relate across the District of Columbia [@r]. Due to the available datasets varying in geographic area, time coverage, completeness, we focused on data visualization and interactivity as main goals of the dashboard, rather than formal statistical analysis or causal relationships. 
+We developed an interactive data exploration dashboard in R to examine how educational and upward mobility factors relate across the District of Columbia [@r]. Due to the available datasets varying in geographic area, type of data, time coverage, and completeness, we focused on data visualization and interactivity as main goals of the dashboard, rather than formal statistical analysis or causal inference. 
 
-Because the source datasets are published at different geographic scales such as census blocks, census tracts, wards, neighborhoods, and individual schools or monitoring sites, spatial layers are standardized to a common coordinate system (`WGS84`) and aligned across geographic levels. Depending on the geographic scale of the source dataset, we used `sf` [@sf], `tigris` [@tigris], `tidycensus` [@tidycensus], and `arcgislayers` [@arcgislayers] for coordinate transformations. 
+Because the source datasets are published at different geographic scales such as census blocks, census tracts, wards, neighborhoods, and individual schools or monitoring sites, spatial layers are standardized to a common coordinate system (`WGS84`) and aligned across geographic levels. In some cases, we retrieved data using R packages including `tidycensus` [@tidycensus] and `arcgislayers` [@arcgislayers]. Additionally, we used the `sf` [@sf] and `tigris` [@tigris] packages to assist with managing the geospatial elements of the data.
 
-Since census tracts do not perfectly fit into ward and neighborhood boundaries, we group tracts into neighborhoods and wards based on block population concentrations from the 2020 Census. We do this by assigning each block (from the 2020 census) to a geographic point within it, and assign the point to a neighborhood and ward polygon. Since tracts do not fit neatly into ward and neighborhood boundaries,  the tract is assigned to the ward and neighborhood in which the highest population of that tract lives. We do this by adding the total block population in each part of the ward or neighborhood and then assigning the tract to the ward or neighborhood with the larger share of its population. We handle schools, facilities, crime records, and monitoring sites differently, linking them by coordinates to their appropriate tracts, neighborhoods, and wards. 
+The 2020 census divided DC into 6,012 census blocks, grouped cleanly into 206 census tracts. However, these tracts do not fit cleanly into DC’s official ward designations and unofficial neighborhood designations. One example of this is tract 42.01, which is geographically split between the DuPont Circle and Adams Morgan neighborhoods and between Ward 1 and Ward 3. To address this issue, we assign each block to a coordinate within it. We match that coordinate to a neighborhood, then to a ward; then we sum the residents in each ward and neighborhood combination [@RoryLawlessGist]. This enables us to assign tracts to the ward and neighborhood combination with the largest sum of block populations. Thus, entire tracts are assigned to the blocks and neighborhoods in which the most residents live. In the case of tract 42.01, we assign it to Dupont Circle, Ward 2. We handle schools and other point data differently, linking them by their coordinates to their appropriate tracts, neighborhoods, and wards. 
 
-We employed data cleaning methods that were appropriate to each dataset. Each school data file identifies schools by school codes, which are joined with a file with school coordinates and school codes. Some data sets from the district are missing data for certain schools, for a variety of data collection reasons. When a dataset doesn’t include a certain school code, nothing will be matched to that coordinate, and the school will not appear on a map or scatterplot. Because of this, some map and scatterplot displays include fewer. than the total number of schools. Most school data is broken down by subcategories of students, so we filter to “All Report Card Students” or “All Students.” When possible, we filter to SY25-26 data. In a few cases, we filter to SY24-25 data because that is the only available data. 
+We employed data cleaning methods that were appropriate to each dataset. Each school data file identifies schools by school codes, which are joined with a file with school coordinates and school codes. Some D.C. datasets are missing data for certain schools, for a variety of data collection reasons. When a dataset doesn’t include a certain school code, nothing will be matched to that coordinate, and the school will not appear on a map or scatterplot. Because of this, some map and scatterplot displays include fewer than the total number of schools. Most school data are broken down by subcategories of students, so we filter to “All Report Card Students” or “All Students.” When possible, we filter to school year 2025-2026 data. In a few cases, we filter to school year 2024-2025 data because that is the only available data. 
 
-Patterns of missing data and structural gaps in data coverage shape how data appears across the dashboard. 
-Much of the OSSE school data reports n < 10 for metric scores of specific student groups within certain schools due to the OSSE’s Student Privacy and Data Suppression Policy, which prevents the identification of individual students in cases where student metric groups are small. In these cases, we treat those suppressed values as missing data rather than zero values and exclude them from visualizations and summary statistic calculations. This approach avoids distorting metrics downward, though it also means that smaller schools or more specialized student groups may be underrepresented in school-level visualizations and statistics.
- Some 2020 Census blocks have a resident population of zero (large parks, monuments, institutional areas, federal grounds), and no resident population-related data for these blocks is included or displayed. These blocks appear unshaded as white on the block map in order to distinguish between unpopulated areas and areas with low measured values. 
+### Missing Data Handling
+
+Patterns of missing data and structural gaps in data coverage shape how data appears across the dashboard. The following sub-section outlines types of missing data, why that data is missing, and how that impacts our analysis.
+
+Much of the OSSE school data reports n < 10 for metric scores of specific student groups within certain schools due to the OSSE’s Student Privacy and Data Suppression Policy [@osse_suppression_policy], which prevents the identification of individual students in cases where student metric groups are small. In these cases, we treat those suppressed values as missing data rather than zero values and exclude them from visualizations and summary statistic calculations. For the visualization tabs, the effect of this is small. Six of the variables include rows with n < 10 values, and with no more than two schools dropped for each. This approach avoids distorting metrics downward, though it also means that smaller schools or more specialized student groups may be underrepresented in school-level visualizations and statistics. 
+
+Some 2020 Census blocks have a resident population of zero (large parks, monuments, institutional areas, federal grounds), and no resident population-related data for these blocks is included or displayed. These blocks appear unshaded as white on the block map in order to distinguish between unpopulated areas and areas with low measured values. 
+
 The underlying datasets of scatterplot visualizations vary in which schools, grades, or geographies they cover, and therefore only display locations with non-missing values for both selected variables. When a location is missing data for either of the two selected variables, its point will not appear on the plot. For example, if one variable covers all schools but the other covers only high schools, the scatterplot will show only high schools.
-Certain datasets also include variables with percent signs or USD. We remove the percent and dollar signs to convert values to numeric variables for analysis and plotting, while retaining percentage signs or USD indicators in the variable names to keep units clear to users.
 
-We incorporated a built-in data management feature that gives users the ability to switch between loading pre-saved local data files and pulling fresh data from remote sources using `tidycensus` [@tidycensus], `tigris` [@tigris], and `arcgislayers` [@arcgislayers], allowing the dashboard to start quickly and reliably when using pre-saved data while allowing underlying Census, GIS, and tabular datasets to be refreshed when using remote data retrieval. 
+### Data Handling
 
-We used choropleth maps for geographic visualization of tract-level data and point overlays for visualization of point/school-level data. Multiple interactive tabs give the user the ability to switch between visualizations and foci. Interactive tabs were styled using the `bslib` package [@bslib].
+OSSE reports some percentages as ranges, including <1%, <5%, >95%, and >99%. In these cases, we replace the range with its midpoint. For example, <5% becomes 2.5% and >95% becomes 97.5%.
+
+Certain datasets also include variables with percent signs or USD. We remove the percent and dollar signs to convert values to numeric variables for analysis and plotting. However, we retain percentage signs or USD indicators in the variable names and/or display of data values to keep units clear to users.
+
+### Clustering Methods
+
+We employ hierarchical agglomerative clustering techniques through the `scikit-learn` [@sklearn] package in Python, a bottom-up method that starts with each school in its own cluster and iteratively merges the most similar groups along a nested hierarchy until a target number of clusters is formed.  Prior to clustering, data are cleaned by replacing string inequality thresholds with half of the indicated bound. For example, a string of `<1` is replaced with `0.5`. The exception to this is `n<10` OSSE data that is treated as missing data. Following standard machine learning best practice, we impute these missing values with the median of each feature. We avoid imputing zero, which would skew the distribution downward, and avoid imputing five (midpoint of zero and ten), because OSSE guidelines treat  `n<10` as suppressed missing data rather than an estimate of student counts.
 
 
+### Dashboard Features
 
-An introductory tab outlines the dashboard’s purpose of exploring educational factors and upward mobility across scales, and groups available tract-level, block-level, and point/school-level data to give users an initial understanding of the visualizations possible within this dashboard. 
+We incorporate a built-in data management feature that gives users the ability to switch between loading pre-saved local data files and pulling fresh data from remote sources using `tidycensus` [@tidycensus], `tigris` [@tigris], and `arcgislayers` [@arcgislayers], allowing the dashboard to start quickly and reliably when using pre-saved data while allowing underlying Census, GIS, and tabular datasets to be refreshed when using remote data retrieval. 
 
-The side-by-side map tab allows users to select geographic area, tract-level measures, and school-level measures using separate left-map and right-map control panel, and visually explore patterns between the two side-by-side `leaflet` maps as well as review accompanying summary statistics tables (count, median, mean, and standard deviation), and histograms [@leaflet]. 
 
-The block and school breakdowns tab allows users to select block-level or school-level data to explore local variation within neighborhoods and wards on a map with the selected geography alongside summary statistics and histograms. 
+We use choropleth maps for geographic visualization of tract-level data and point overlays for visualization of point/school-level data. Multiple interactive tabs give the user the ability to switch between visualizations and foci. 
 
-The linked scatterplots and maps tab lets users explore the distributions of two variables across census tracts or schools through interactive scatterplots built with `plotly` and `leaflet` with click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections.  
+Across dashboard tabs, we use the “brite” theme from the `bslib` [@bslib] package to style UI elements such as colors, borders, fonts, dropdown menus, control panels, and selection buttons.  All geographic maps are created using either `leaflet` [@leaflet] or `plotly` [@plotly]. Additionally, `plotly` [@plotly] is used to create interactive scatterplots. We use the `DT` [@DT] package to create interactive tables to allow for row selection across tables and maps. 
+
 
 
 ## Results
 
-The dashboard provides several visualization options for multi-scale D.C. school and tract-level data, including multi-scale maps, side-by-side visualizations, block/school breakdowns, linked brushing/filtering, scatterplot distributions, and summary statistics. The interactivity of the dashboard, coupled with this flexibility in possible visualizations, is aimed at helping to address the need for granular data visualization due to the large socioeconomic and resource differences across the District of Columbia. 
+The dashboard provides several visualization options for multi-scale D.C. school and tract-level data, including multi-scale maps, side-by-side visualizations, block/school breakdowns, linked brushing/filtering, scatterplot distributions, and summary statistics. The interactivity of the dashboard, coupled with this flexibility in possible visualizations, is aimed at helping to address the need for granular data visualization due to the large socioeconomic and resource discrepancies across the District of Columbia. 
 
 ### Dashboard Layout
-The first page of the dashboard contains a landing page with a brief description of the project and each of our categorized and sorted variables (___)
+
+An introductory tab (@fig-introductory_tab) outlines the dashboard’s purpose of exploring educational factors and upward mobility across scales, and groups available tract-level, block-level, and point/school-level data to give users an initial understanding of the visualizations possible within this dashboard. 
+
+```{r}
+#| label: fig-introductory_tab
+#| fig-cap: "Introductory Tab"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/introductory_tab.PNG")
+
+```
+
+The side-by-side map tab (@fig-side_by_side_1, @fig-side_by_side_2, @fig-side_by_side_3, @fig-side_by_side_4) allows users to select a geographic area, tract-level measures, and school-level measures using separate left-map and right-map control panels and variable dropdowns. With the tab, users can visually explore patterns between side-by-side maps as well as review accompanying summary statistic tables (count, median, mean, and standard deviation) and histograms. 
+
+```{r}
+#| label: fig-side_by_side_1
+#| fig-cap: "Side-By-Side Tab Controls"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/side_by_side_tab_1.PNG")
+
+```
+
+```{r}
+#| label: fig-side_by_side_2
+#| fig-cap: "Side-By-Side Tab Variable Menus"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/side_by_side_tab_2.PNG")
+```
+
+```{r}
+#| label: fig-side_by_side_3
+#| fig-cap: "Side-By-Side Tab Maps"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/side_by_side_tab_3.PNG")
+```
+
+```{r}
+#| label: fig-side_by_side_4
+#| fig-cap: "Side-By-Side Tab Histograms"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/side_by_side_tab_4.PNG")
+```
 
 
-Our next tab is a map side-by-side that allows users to compare differences between two variables on the map next to each other. Selection of variables on the map are toggled by user’s choosing `Map Controls` in the upper left-hand corner. The area to be displayed on the map (citywide, ward, or neighborhoods) can be chosen through the drop-down state “Select Area for Left Map.” The specific map variables can be a chosen tract or school-level data seen in the two data boxes. Summary statistics of the chosen variables are displayed via a histogram and table below each map. 
+The block and school breakdowns tab (@fig-block_1, @fig-block_2) allows users to select block-level or school-level data to explore local variation within neighborhoods and wards on a map with the selected geography alongside summary statistics and histograms. 
+
+```{r}
+#| label: fig-block_1
+#| fig-cap: "Block Breakdown Tab Map"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/block_tab_1.PNG")
+```
+
+```{r}
+#| label: fig-block_2
+#| fig-cap: "Block Breakdown Tab Histogram"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/block_tab_2.PNG")
+```
 
 
+The linked scatterplots and maps tab (@fig-scatterplot_1, @fig-scatterplot_2, @fig-scatterplot_3, @fig-scatterplot_4) lets users explore the distributions of two variables across census tracts or schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. Users can select to view point shapes by school sector (DCPS In-Boundary, DCPS Citywide, Public Charter) or by grade band, to explore patterns between different types of schools. The tab also includes interactive scatterplot matrices by tract and by school. Users can select three to four variables to explore pairwise relationships, correlations, and outliers.
+
+```{r}
+#| label: fig-scatterplot_1
+#| fig-cap: "Tract-Level Scatterplots"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/scatterplot_1.PNG")
+```
+
+```{r}
+#| label: fig-scatterplot_2
+#| fig-cap: "School-Level Scatterplots"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/scatterplot_2.PNG")
+```
+
+```{r}
+#| label: fig-scatterplot_3
+#| fig-cap: "Scatterplot Matrices by Tract"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/scatterplot_3.PNG")
+```
+
+```{r}
+#| label: fig-scatterplot_4
+#| fig-cap: "Scatterplot Matrices by School"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/scatterplot_4.PNG")
+```
 
 
-In the block breakdown tab, all of our block data can be observed. Area is chosen the same way as the other tabs, but variables is now chosen via a drop-down. 
+The demographic clustering tab allows users to click through a guided hierarchical clustering analysis walkthrough, consisting of multiple pages, each targeting a different cluster. We identify four groups of schools with similar student demographics. Each group, or cluster, has a different demographic makeup:
+
+***Cluster 1 (110 schools):** These schools generally have moderate percentages of Black/African American, economically disadvantaged, and Hispanic/Latino students. 
+
+***Cluster 2 (25 schools):** These schools have higher percentages of Black/African American and economically disadvantaged students, as well as the highest average percentage of students with disabilities across the four groups. 
+
+***Cluster 3 (9 schools):** These schools have the second-highest percentages of Black/African American and economically disadvantaged students, but a lower average percentage of students with disabilities.
+
+***Cluster 4 (107 schools):** These schools have the highest average percentages of Black/African American and economically disadvantaged students, at 92% and 73%, respectively. However, they have a lower average percentage of students with disabilities (21%).
+
+On pages one and two (@fig-clustering_1, @fig-clustering_2), the individual clusters are visually represented on a map of D.C. and through a summary statistics table of demographic and educational attainment variables, respectively, with selection by cluster offered on both pages.
+
+```{r}
+#| label: fig-clustering_1
+#| fig-cap: "Visualizing School Clustering"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_1.PNG")
+```
+
+```{r}
+#| label: fig-clustering_2
+#| fig-cap: "Summary Statistics by Cluster"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_2.PNG")
+```
+
+On pages three through six, we guide users through each individual cluster (@fig-clustering_3). First, we present the summary cluster’s educational attainment variable summary, which includes a statistical summary of each variable. 
+
+```{r}
+#| label: fig-clustering_3
+#| fig-cap: "Deep Dive Into Cluster 1"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_3.PNG")
+```
 
 
-For investigating specific outlying tracts and schools, we have our scatterplot tab. This tab allows the user to choose an x and y variable to graph on a scatter plot. Users can then choose a specific point of interest to visualize on the map on the right. Additionally, hovering over the chosen point will display information such as location and x & y variable estimates.  
+Then, we visualize individual schools across each educational attainment category (@fig-clustering_4). A specific educational attainment variable can be chosen, and a scatterplot will display each school in that cluster’s estimate for that variable, with a map of these schools to the side. Users can explore the distributions of the chosen variable across census schools through interactive scatterplots and click-to-highlight linking between the scatterplot and map, area-based school selection, and controls to clear selections. 
 
-The same can be done on the school level or on the point data below the tract-level scatterplots in “Section 2”. 
+```{r}
+#| label: fig-clustering_4
+#| fig-cap: "Individual School Performance"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
 
+knitr::include_graphics("images/clustering_4.PNG")
+```
+
+Next, users can again select an educational attainment variable, and we plot the schools that are outperforming the average of that cluster (@fig-clustering_5). Beside this visualization, we have an interactive table displaying each school’s estimate in the chosen variable alongside click-to-highlight linking between the map and the table. 
+
+```{r}
+#| label: fig-clustering_5
+#| fig-cap: "Outperforming Schools"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_5.PNG")
+```
+
+We provide the user with suggested future directions (@fig-clustering_6) by displaying a table containing all schools outperforming their cluster mean in three or more measures of educational attainment, sorted by schools with the highest count of outperforming measures. 
+
+```{r}
+#| label: fig-clustering_6
+#| fig-cap: "Suggested Future Directions"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_6.PNG")
+```
+
+Finally, we provide a next steps tab (@fig-clustering_7) that allows the users to upload any more relevant or up-to-date data they see fit, as well as corresponding instructions. There are multiple upload sections where users can upload their tract data, school data, point data, block data, and new year school data. 
+
+```{r}
+#| label: fig-clustering_7
+#| fig-cap: "Recommended Next Steps"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_7.PNG")
+```
+
+If the user chooses to upload a new year of school-level data, we have a final tab (@fig-clustering_8) that will rerun a hierarchical clustering analysis of their chosen data. The analysis will automatically choose the cluster assignments based on the highest silhouette score. This tab will then display the clustering output with cluster assignments corresponding to each school included in the data. Additionally, it will display the number of chosen clusters, corresponding silhouette scores, Kruskal-Wallis H-test [@kruskalwallishtest], demographic results, and educational attainment results. 
+
+```{r}
+#| label: fig-clustering_8
+#| fig-cap: "Rerun Clustering"
+#| out-width: "80%"
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/clustering_8.PNG")
+```
 
 ### Clustering Results by DCCS School Demographics
-
-Through hierarchical agglomerative clustering, we observe 4 demographic school clusters. Cluster 1 consists of 110 schools, and its most notable demographic distribution is characterized by middle ranges of  `Black/African-American Enrolled`,  `Economically Disadvantaged Enrolled`, and `Hispanic\Latino of any race Enrolled`. Cluster 2 holds 25 schools and has a higher percent of Black, economically disadvantaged, and the highest of all clusters' percentage of students with disabilities. The smallest cluster has only 9 schools and the second-highest percentage of black and economically disadvantaged students, but a lower mean of students with disabilities.  The final cluster, 4, contains 107 schools and has the highest mean of black and economically disadvantaged students at 92% and 73%, respectively, and a lower 21% mean of students with disabilities. 
-To better understand educational attainment diversity in schools with similar demographics, we investigate each cluster in terms of educational attainment variables. We use a Kruskal-Wallis H-test [@kruskalwallishtest] to assess whether educational attainment differs significantly across clusters (seen below)
+After grouping schools based on their student demographics, we independently examine whether schools with similar student populations also have similar educational outcomes. To investigate this, we compare educational attainment across the four clusters using a Kruskal-Wallis H-test [@kruskalwallishtest]. This allows us to determine whether statistically significant differences in educational attainment exist between the groups. 
 
 ```{r}
 #| label: tbl-kruskal-stats
@@ -393,10 +640,9 @@ kruskal_df |>
   )
 
 ```
-There is a statistically significant difference between clusters for the educational variables: `CLASS - Pre-K Instructional Support`, `Chronically Truant (Compulsory Age)`, `Chronically Absent (K-12)`, `Percent 8th Graders Meeting or Exceeding Algebra Requirements`, and `Percent 3rd Graders Meeting or Exceeding ELA Requirements`. To highlight this further, we visualize the cluster differences for each of the aforementioned variables below.
 
+In @tbl-kruskal-stats, there is a statistically significant difference between clusters for the following educational variables: CLASS - Pre-K Instructional Support, Chronically Truant (Compulsory Age), Chronically Absent (K-12), Percent 8th Graders Meeting or Exceeding Algebra Requirements, and Percent 3rd Graders Meeting or Exceeding ELA Requirements. To contextualize, we also observe individual school-level differences within each cluster to look into schools outperforming their demographic peers. The schools with the highest differences in performance from the cluster mean are Friendship PCS - Blow Pierce Elementary, Hyde-Addison Elementary School, BASIS DC Public Charter School, and Bridges Public Charter School. Their individual differences and performances can be seen in @tbl-performance-stats.
 
-We also observe individual school-level differences within each cluster to look into schools outperforming their demographic peers. The schools with the highest differences in performance from the cluster mean are: Friendship PCS - Blow Pierce Elementary, Hyde-Addison Elementary School, BASIS DC Public Charter School, and Bridges Public Charter School. Their individual differences and performances can be seen in _____
 ```{r}
 #| label: tbl-performance-stats
 #| tbl-cap: "Top overall performing schools in educational attainment for each cluster."
@@ -429,55 +675,55 @@ school_df |>
   column_spec(2, width = "5em") |>
   column_spec(3:4, width = "7em")
 ```
-These results give us target schools to look into for examples of what is causing better educational outcomes with similar demographics. We hope to use these results to inform future policymaking. 
+
+These results identify schools that achieve stronger educational outcomes than demographically similar peers. This offers targets for further study of best practices that may contribute to children’s academic success, and provides the DME with target schools to continue implementing policymaking and educational programming. 
 
 
 ## Conclusion
 
 ### Limitations
 
-There are several notable limitations that constrain the scope of exploration and analysis within this project. Originally, our sponsor hoped to examine how school-level factors such as student attendance and test proficiency relate to adult upward mobility outcomes like employment and income. However, mismatches in the available data prevented us from being able to build regression or spatial models to test those relationships, leading us to focus instead on interactive visualization and descriptive school clustering.
+There are several notable limitations that constrain the scope of exploration and analysis within this project. Originally, our sponsor hoped to examine how school-level factors such as student attendance and test proficiency relate to adult upward mobility outcomes like employment and income. However, the nature of the available data prevented us from being able to build regression or spatial models to test those relationships, leading us to focus instead on interactive visualization and descriptive school clustering.
 
-First, there is a timing gap between school records and economic outcomes. Because K-12 students measured in current D.C. school data will not enter the adult workforce or appear in neighborhood income and employment statistics for many years, comparing current school data with current economic data reflects two different populations rather than tracing the same group of students over time.
+First, our data is observational and therefore cannot support causal inference. Even with variables for the same geographic location measured over time, we would still be unable to draw causal conclusions regarding what drives upward mobility or educational attainment. Many variables are also strongly correlated with socioeconomic status, which cannot always be accounted for directly in individual visualizations. Additionally, any pattern between variables may reflect bidirectional or reverse causality, rather than a direct one-way effect. 
 
-Second, high residential mobility and school choice across D.C. breaks the geographic link between where students go to school and where adults live or work. Many D.C. students commute outside their home neighborhoods to attend public or charter schools, and residents frequently move into, out of, or across different wards over time, meaning we cannot assume that adults working or earning in a given tract or ward attended school there. 
+Second, there is a timing gap between school records and economic outcomes. Because K-12 students measured in current D.C. school data will not enter the adult workforce or appear in neighborhood income and employment statistics for many years, comparing current school data with current economic data reflects two different populations rather than tracing the same group of students over time.
 
-In addition to this, data constraints limit direct comparisons across indicators. Census tracts, neighborhoods, and wards do not share borders, requiring us to assign census tracts to neighborhoods and wards based on where most of their residents lived in the 2020 Census. Our dataset also combines files from multiple years, including 2020 Census blocks, 2024 survey estimates, and school records from the 2024-2025 and 2025-2026 school years. Finally, D.C. privacy rules hide student counts where student groups have counts smaller than 10, leaving out data for smaller schools and specialized student groups. 
+Third, high residential mobility and school choice across D.C. break the geographic link between where students go to school and where adults live or work. Many D.C. students commute outside their home neighborhoods to attend public or charter schools, and residents frequently move into, out of, or across different wards over time, meaning we cannot assume that adults working or earning in a given tract or ward attended school there. Additionally, because enrolling in charter or citywide schools requires families to research options and navigate the My School DC lottery, these schools may disproportionately enroll students with different baseline resources, further complicating direct comparisons between charter, citywide, and in-boundary  schools.
 
-### Future work
+In addition to this, data constraints limit direct comparisons across indicators. Census tracts, neighborhoods, and wards do not share borders, requiring us to assign census tracts to neighborhoods and wards based on where most of their residents lived as of the 2020 Census. Our dataset also combines files from multiple years, including 2020 Census blocks, 2024 survey estimates, and school records from the 2024-2025 and 2025-2026 school years. Finally, D.C. privacy rules hide student counts where student groups have counts smaller than 10, thus leaving out some of the data on smaller schools and specialized student groups. 
+
+### Future Work
 
 We identify three main directions that future work building on this dashboard could take in order to address these limitations and further inform place-based programs and interventions:
+As static snapshots of intersecting data points are not enough to connect childhood schooling to subsequent jobs or income, the DME could pair a targeted school pilot program with long-term student tracking. Following students at a school piloting a particular intervention along with a comparable “control” group of students over several years, and checking in as they enter higher education and the workforce, would provide direct data on how school interventions shape upward mobility, even when students move across D.C.
+Integrating student enrollment flows or school boundary maps would allow the DME to link students’ home neighborhoods directly to their school environments. Since not all public schools in D.C. have attendance boundaries, it is hard to isolate school-level demographics in relation to a specific area. A better understanding of attendance flows and boundaries would allow for more insight into students’ homes and their specific school environments and how these might pose specific relationships. Overall, this would create a bridge between tract-level and school-level demographics.  
+Studying outlier schools identified in our clustering analysis could provide a look into replicable teaching practices, differences in funding, or unique programs helping students succeed that could be implemented in demographically similar schools.
 
-* Because snapshots of intersecting data points are not enough to connect childhood schooling to subsequent jobs or income, the DME could pair a targeted school pilot program with long-term student tracking. Following participating students along with a comparable group of students over several years, and checking in as they enter higher education and the workforce would provide direct data on how school interventions shape upward mobility, even when students move across D.C.
+### Final Thoughts
 
-* Integrating student enrollment flows or school boundary maps would allow to be able to link students’ home neighborhoods directly to their school environments
-
-* Studying outlier schools identified in our clustering analysis (name them?) could provide a look into replicable teaching practices, differences in funding, or unique programs supporting or helping students succeed, that could be implemented in demographically similar schools.
-
-
-### Final thoughts
-
-Overall, this project addresses the need for ward and neighborhood-level detail that broader district-level tools miss. By bringing together 54 community and educational measures across 206 census tracts, 107 neighborhoods, 8 wards, census blocks, and individual schools into an interactive dashboard, alongside demographic school groupings, we give residents, researchers, and policymakers a clear way to spot local gaps and guide educational resources where they are needed most. 
+Overall, this project addresses the need for ward- and neighborhood-level detail that broader city-level tools miss. By bringing together 54 community and educational measures across 206 census tracts, 107 neighborhoods, 8 wards, census blocks, and individual schools into an interactive dashboard, alongside demographic school groupings, we give residents, researchers, and policymakers a clear way to spot local gaps and guide educational resources to where they are needed most. 
 
 
-## Ethical statement {.appendix}
+## Ethical Statement {.appendix}
 
-Working with granular spatial, socioeconomic, and education data from a city that demonstrates stark racial and economic segregation carries ethical responsibility. Throughout the process of data preparation and dashboard design, we identified several areas of ethical consideration:
+Working with granular spatial, socioeconomic, and educational data from a city that demonstrates stark racial and economic segregation carries ethical responsibility. Throughout the process of data preparation and dashboard design, we identified several areas of ethical consideration:
 
-* We adhere to OSSE’s Student Privacy and Data Suppression Policy by treating all `n< 10` cells as missing data. This is an important ethical practice in regards to privacy protection, however it does create an ethical trade-off where small cohorts of specialized student populations (for example students with disabilities in smaller schools) may not be present in the dashboard’s visualizations, potentially masking the needs of these students in resource allocation decisions.
+* We adhere to OSSE’s Student Privacy and Data Suppression Policy by treating all `n< 10` cells as missing data. This is an important ethical practice with regard to privacy protection; however, it does create an ethical trade-off where small cohorts of specialized student populations (for example, students with disabilities in smaller schools) may not be present in the dashboard’s visualizations, potentially masking the needs of these students in resource allocation decisions.
 
-* Aggregating data across blocks, tracts, neighborhoods, and wards introduces risk that users will misattribute outcomes geographically. In D.C., school choice and charter school enrollment mean that many students commute across ward boundaries, and attributing a school’s test scores or chronic absenteeism rate solely to the census tract in which it physically sits can cause improper identification of root causes, and misdirect resources and interventions.
+* Aggregating data across blocks, tracts, neighborhoods, and wards introduces risk that users will misattribute outcomes geographically. In D.C., school choice and charter school enrollment mean that many students commute across ward boundaries, and attributing a school’s test scores or chronic absenteeism rate solely to the ward or census tract in which it physically sits can cause improper identification of root causes and misdirect resources and interventions.
 
-* Relying on ACS data estimates means some neighborhoods have larger margins of error associated with ACS data due to lower survey response rates. Because the dashboard does not display these margins of error, users may treat less precise estimates with the same confidence as more reliable data, which could be misleading when response rates vary widely across neighborhoods.
+* Relying on ACS data estimates means that some neighborhoods have larger margins of error associated with ACS data due to lower survey response rates [@uscensus_acs_handbook]. Because the dashboard does not display these margins of error, users may treat less precise estimates with the same confidence as more reliable data, which could be misleading when response rates vary widely across neighborhoods.
 
-* Publicly mapping poverty, crime, chronic absenteeism, and low test proficiency at the neighborhood, block, and school levels can inadvertently reinforce harmful stereotypes in areas currently under-resourced. Presenting demographic variables alongside academic outcomes without providing historical context risks encouraging narratives that attribute inequities in outcomes to residents and families, rather than systemic conditions. 
+* Publicly mapping poverty, crime, chronic absenteeism, and low test proficiency at the neighborhood, block, and school levels can inadvertently reinforce harmful stereotypes in areas currently under-resourced. Presenting demographic variables alongside academic outcomes without providing historical context risks encouraging narratives that attribute inequities in outcomes to residents and families, rather than to structural conditions. 
 
 * It is possible that grouping schools using hierarchical clustering and highlighting outliers within clusters may carry risks if used punitively rather than as a way to identify resource needs. Because these clusters rely on a limited set of quantitative indicators, they do not capture all aspects of school quality, and using them to penalize lower-performing schools could deepen existing inequities.
 
 
+
 ## Acknowledgements {.appendix}
 
-We would like to acknowledge Abdul-Karim Ewing Boyd, Rory Lawless, and the Office of the Deputy Mayor for Education in the District of Columbia for the opportunity to work with them on this project, and for their guidance and direction throughout.  We would also like to acknowledge Ben Baumer and Albert Kim for their support. 
+We would like to acknowledge the Office of the Deputy Mayor for Education and the Smith College Department of Statistical and Data Sciences for making this project possible. We would also like to thank Abdul-Karim Ewing-Boyd and Rory Lawless for the opportunity to work with them, and for their guidance and direction throughout. Thank you to Smith College Professors Ben Baumer and Albert Kim for their support and academic guidance.
 
 ## References {.unnumbered}
 
