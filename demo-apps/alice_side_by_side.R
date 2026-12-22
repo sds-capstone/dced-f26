@@ -211,6 +211,15 @@ dme_theme <- bs_theme(
   # red headings
   bs_add_rules("h3, h4 { color: #be1e2e; }")
 
+# race vars
+race_vars <- c(
+  "Percent Black/African American",
+  "Percent Hispanic/Latino (Regardless of Race)",
+  "Percent White (Non-Hispanic)",
+  "Percent Asian",
+  "Percent All Other Race"
+)
+
 # school locations- dcps from the shapefile, charters from dc gis
 dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
   st_transform(4326) |>
@@ -399,7 +408,11 @@ load <- function(new_data) {
     # Geometry- shapefile instead of dataset
     # variable called shortname- shortens name of census tract like tract 1 etc
     # st transform from sf package, transforming everything to default coordinates
-    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent White Only" = "DP05_0037P", "Percent Foreign-Born" = "DP02_0094P",
+    data <- get_acs(geography = "tract", variables = c("Median Household Income" = "S1901_C01_012", "Median Rent" = "DP04_0134", "Poverty Rate (%)" = "S1701_C03_001", "Percent Foreign-Born" = "DP02_0094P",
+      # race, only hispanic includes hispanic people
+      "Percent Black/African American" = "DP05_0097P", "Percent Hispanic/Latino (Regardless of Race)" = "DP05_0090P", "Percent White (Non-Hispanic)" = "DP05_0096P", "Percent Asian" = "DP05_0099P",
+      # native, pacific islander, some other, two or more
+      "Other 1" = "DP05_0098P", "Other 2" = "DP05_0100P", "Other 3" = "DP05_0101P", "Other 4" = "DP05_0102P",
       # employment rate = employment/population ratio (S2301_C03), all races and sexes
       "Employment Rate Age 20-24" = "S2301_C03_003", "Employment Rate Age 25-29" = "S2301_C03_004",
       # educational attainment = % of population 25+ with HS diploma (or equivalent) or higher / bachelor's or higher, all races and sexes
@@ -409,6 +422,13 @@ load <- function(new_data) {
       st_transform(crs = 4326) |>
       select(c(variable, estimate, short_name, TRACTCE, geometry))
     
+    # adding up other race
+    data <- data |>
+      mutate(variable = if_else(str_starts(variable, "Other "), "Percent All Other Race", variable)) |>
+      group_by(variable, short_name) |>
+      mutate(estimate = sum(estimate)) |>
+      ungroup() |>
+      distinct(variable, short_name, .keep_all = TRUE)
 
     data <- data |>
       left_join(tract_weighted, by = "TRACTCE") |>
@@ -1293,7 +1313,7 @@ load <- function(new_data) {
   # merging any block data added in future into "block_long" dataset
   if (file.exists(here::here("data-files", "new_block_data"))) {
     new_block_data <- readRDS(here::here("data-files", "new_block_data"))
-    data <- rbind(data, new_block_data)
+    block_long <- rbind(block_long, new_block_data)
   }
   
   # merging any tract data added in future into "data" dataset
@@ -2332,7 +2352,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 tags$b("American Community Survey (ACS)"),
                 tags$ul(
                   tags$li("Percent Foreign-Born"),
-                  tags$li("Percent White Only"),
+                  tags$li("Percent Black/African American"),
+                  tags$li("Percent Hispanic/Latino (Regardless of Race)"),
+                  tags$li("Percent White (Non-Hispanic)"),
+                  tags$li("Percent Asian"),
+                  tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
                   tags$li("Median Rent"),
@@ -2452,7 +2476,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 tags$b("American Community Survey (ACS)"),
                 tags$ul(
                   tags$li("Percent Foreign-Born"),
-                  tags$li("Percent White Only"),
+                  tags$li("Percent Black/African American"),
+                  tags$li("Percent Hispanic/Latino (Regardless of Race)"),
+                  tags$li("Percent White (Non-Hispanic)"),
+                  tags$li("Percent Asian"),
+                  tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
                   tags$li("Median Rent"),
@@ -2567,25 +2595,16 @@ platform for public reporting, equitable resource allocation, and data-driven de
         
         new_block_data <- read.csv(new_data_path$datapath)
         
-        # setting error_block to FALSE by default
-        error_block <- FALSE
-        
         # rendering text if incorrect block input is provided
-        output$block_error <- renderText({
+        output$block_error <- renderUI({
           
           if ((!("variable" %in% colnames(new_block_data))) | (!("estimate" %in% colnames(new_block_data))) | (!("short_name" %in% colnames(new_block_data))) | (!("percent" %in% colnames(new_block_data))) | (!("dollars" %in% colnames(new_block_data)))) {
-            "This input is not valid. Ensure that column names match those outlined above."
-            error_block <<- TRUE
+            return(HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined above.</b><br>"))
           } else if (!is.logical(new_block_data$percent) | !is.logical(new_block_data$dollars)) {
-            "This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only."
-            error_block <<- TRUE
+            return(HTML("<b style=\"color: red;\">This input is not valid. Ensure that the `percent` and `dollars` columns contain boolean (i.e. TRUE/FALSE) values only.</b><br>"))
           } else if (FALSE %in% (new_block_data$short_name %in% listed_data()$block_long$short_name)) {
-            "Not all block names in `short_name` are valid. Ensure you follow the naming format described above, and only use blocks within D.C."
-            error_block <<- TRUE
-          }
-        })
-        
-        if (error_block == FALSE) {
+            return(HTML("<b style=\"color: red;\">Not all block names in `short_name` are valid. Ensure you follow the naming format described above, and only use blocks within D.C.</b><br>"))
+          } else {
           
           blocks_all <- listed_data()$block_long |>
             select(!c(variable, estimate)) |>
@@ -2603,6 +2622,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           saveRDS(new_block_data, here::here("data-files", "new_block_data"))
         }
+        })
       }
       
       # editing introduction page when new data are added in
@@ -3257,6 +3277,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     
     output$select1 <- renderUI({
+      st_crs(readRDS(here::here("data-files", "new_block_data")))
+      st_crs(listed_data()$block_long)
+      st_crs(listed_data()$area_choices)
       selectInput("area_block", "Area", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1])
     })
     
@@ -3281,7 +3304,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         # only rows where column name matches for ward
         d <- d |> filter(neighborhood == input$area1 | ward == input$area1)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -3312,7 +3335,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       if (input$area2 != "Citywide") {
         d <- d |> filter(neighborhood == input$area2 | ward == input$area2)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -3368,7 +3391,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3442,7 +3465,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3545,7 +3568,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         nav_menu(
           title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
         ),
         nav_menu(
           title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3619,7 +3642,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3757,8 +3780,12 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         "Median Household Income",
         "Parks Per Capita",
         "Percent 311 Calls Made for Sidewalk Repair",
+        "Percent All Other Race",
+        "Percent Asian",
+        "Percent Black/African American",
         "Percent Buildings of Good Quality",
         "Percent Foreign-Born",
+        "Percent Hispanic/Latino (Regardless of Race)",
         "Percent Homes Built Since 1970",
         "Percent Households With Broadband Internet",
         "Percent Households With Work Commute Under 45 Mins",
@@ -3797,7 +3824,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         "Percent Tract Within 5-Minute Walk of Restaurant",
         "Percent Tract Within Floodplain",
         "Percent Tract in Low Food Access Area",
-        "Percent White Only",
+        "Percent White (Non-Hispanic)",
         "Poverty Rate (%)",
         "Transit Stops Per Capita",
         "2024 Voter Turnout (%)"
@@ -4114,7 +4141,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       if (input$area_out != "Citywide") {
         d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -4233,8 +4260,9 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
           print("test0")
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
-        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
-          
+        
+        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
+
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
         } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
           
@@ -4282,7 +4310,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         if (area_out != "Citywide") {
           d <- d |> filter(neighborhood == area_out | ward == area_out)
         }
-        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
         } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area, .default = NA), summary_type = "percent land")
