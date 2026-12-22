@@ -32,7 +32,7 @@ demographic_vars = [
 outcome_vars = [
     'Four-Year Graduation Rate',
     'Five-Year Graduation Rate',
-    '6-Month Postsecondary Enrollment (2023-24 Graduates)',
+    '6-Month Postsecondary Enrollment',
     'Percent 3rd Graders Meeting or Exceeding ELA Requirements',
     'Percent 8th Graders Meeting or Exceeding Algebra Requirements',
     'Chronically Absent (K-12)',
