@@ -1673,7 +1673,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
       # 3.1.3 Block DC Tab ----
       tabPanel(
-        "Block/Neighborhood/School Breakdown",
+        "Block Breakdown",
         tags$b("This page can be used to observe select variables by D.C. block."),
         fluidRow(
           column(
