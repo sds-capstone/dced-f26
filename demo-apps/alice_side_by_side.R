@@ -52,17 +52,7 @@ updated_clustering_vars <- c('American Indian/Alaskan Native Enrolled',
                              'Chronically Truant (Compulsory Age)',
                              'CLASS - Pre-K Classroom Organization',
                              'CLASS - Pre-K Emotional Support',
-                             'CLASS - Pre-K Instructional Support',
-                             'White Enrolled',
-                             'Two or More Races Enrolled',
-                             'Asian Enrolled',
-                             'Black/African-American Enrolled',
-                             'Economically Disadvantaged Enrolled',
-                             'English Learners Enrolled',
-                             'Hispanic/Latino of Any Race Enrolled',
-                             'Homeless Enrolled',
-                             'Overage Enrolled',
-                             'Students with Disabilities Enrolled')
+                             'CLASS - Pre-K Instructional Support')
 
 
 demographic_var_clustering = c("American.Indian.Alaskan.Native.Enrolled",
@@ -2306,6 +2296,9 @@ platform for public reporting, equitable resource allocation, and data-driven de
               error_tract <- HTML("<b style=\"color: red;\">Not all tract names in `short_name` are valid. Ensure you follow the naming format described above, and only use tracts within D.C.</b><br>")
               return(error_tract)
               } else {
+                
+                error_tract <- HTML("<b style=\"color: green;\">This input is valid and has been integrated into the existing data. If the uploaded data do not become viewable in other tabs right away, reload the webpage.</b><br>")
+                return(error_tract)
         
         tracts_all <- readRDS(here::here("data-files", "tracts_all"))
         
@@ -2605,10 +2598,11 @@ platform for public reporting, equitable resource allocation, and data-driven de
           } else if (FALSE %in% (new_block_data$short_name %in% listed_data()$block_long$short_name)) {
             return(HTML("<b style=\"color: red;\">Not all block names in `short_name` are valid. Ensure you follow the naming format described above, and only use blocks within D.C.</b><br>"))
           } else {
+            return(HTML("<b style=\"color: green;\">This input is valid and has been integrated into the existing data. If the uploaded data do not become viewable in other tabs right away, reload the webpage.</b><br>"))
           
           blocks_all <- listed_data()$block_long |>
             select(!c(variable, estimate)) |>
-            distinct(short_name, keep_all = TRUE)
+            distinct(short_name, .keep_all = TRUE)
           
           # ensuring that variable formatting is correct
           new_block_data <- new_block_data |>
@@ -2930,6 +2924,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
           if ((!("variable" %in% colnames(new_point_data))) | (!("estimate" %in% colnames(new_point_data))) | (!("short_name" %in% colnames(new_point_data))) | (!("latitude" %in% colnames(new_point_data))) | (!("longitude" %in% colnames(new_point_data)))) {
             return(HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined below.</b><br>"))
           } else {
+            
+            return(HTML("<b style=\"color: green;\">This input is valid and has been integrated into the existing data. If the uploaded data do not become viewable in other tabs right away, reload the webpage.</b><br>"))
        
         # ensuring that variable formatting is correct
         new_point_data <- new_point_data |>
@@ -2970,6 +2966,8 @@ platform for public reporting, equitable resource allocation, and data-driven de
             error_school <- HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined below.</b><br>")
             return(error_school)
           } else {
+            error_school <- HTML("<b style=\"color: green;\">This input is valid and has been integrated into the existing data. If the uploaded data do not become viewable in other tabs right away, reload the webpage.</b><br>")
+            return(error_school)
             
             # school locations- dcps and charters from dc gis
             school_locations_new <- arc_select(arc_open("https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_DATA/Education_WebMercator/MapServer/25"), fields = c("SCHOOL_ID", "NAME")) |>
@@ -3176,10 +3174,10 @@ platform for public reporting, equitable resource allocation, and data-driven de
           
           # ensuring that variable formatting is correct
           new_clustering_data <- new_clustering_data |>
-            rename(SCHOOL_ID = school_code, percent = estimate) |>
-            mutate(percent = as.numeric(percent), SCHOOL_ID = as.integer(SCHOOL_ID))
+            rename(percent = estimate) |>
+            mutate(percent = as.numeric(percent), school_code = as.integer(school_code))
           
-          if (FALSE %in% (new_clustering_data$SCHOOL_ID %in% school_locations_new$SCHOOL_ID)) {
+          if (FALSE %in% (new_clustering_data$school_code %in% school_locations_new$SCHOOL_ID)) {
             error_clustering_2 <- TRUE
           } else if ((FALSE %in% (unique(new_clustering_data$variable) %in% updated_clustering_vars)) | (FALSE %in% (updated_clustering_vars %in% unique(new_clustering_data$variable)))) {
           error_clustering_3 <- TRUE
@@ -3187,81 +3185,126 @@ platform for public reporting, equitable resource allocation, and data-driven de
         }
         
         # rendering text if incorrect school input is provided, or showing a message to say that input is valid
-        output$clustering_error <- renderText({
+        output$clustering_error <- renderUI({
           if (error_clustering_1) {
-            error_clustering <- "This input is not valid. Ensure that column names match those outlined above."
+            error_clustering <- HTML("<b style=\"color: red;\">This input is not valid. Ensure that column names match those outlined above.</b><br>")
           }
           
-          if (error_clustering_2) {
-            error_clustering <- "Not all school IDs in `school_code` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset."
-          }
+          #if (error_clustering_2) {
+          #  error_clustering <- HTML("<b style=\"color: red;\">Not all school IDs in `school_code` are valid. Ensure you are using correct school IDs, and only including schools within DC in your dataset.</b><br>")
+          #}
           
           if (error_clustering_3) {
-            error_clustering <- "The `variable` column does not contain all valid values, or is missing required values. Ensure that the values within `variable` match those listed above."
+            error_clustering <- HTML("<b style=\"color: red;\">The `variable` column does not contain all valid values, or is missing required values. Ensure that the values within `variable` match those listed above.</b><br>")
           }
-          if (error_clustering_1 == FALSE & error_clustering_2 == FALSE & error_clustering_3 == FALSE) {
-            error_clustering <- "The input dataset is valid. It will be saved, and an `Updated Clustering` tab will appear. Click on that new tab to see your cluster analysis results."
+          if (error_clustering_1 == FALSE & error_clustering_3 == FALSE) {
+            error_clustering <- HTML("<b style=\"color: green;\">The input dataset is valid. It will be saved, and an `Updated Clustering` tab will appear. Click on that new tab to see your cluster analysis results.</b><br>")
           }
           
           return(error_clustering)
         })
         
-        if (error_clustering_1 == FALSE & error_clustering_2 == FALSE & error_clustering_3 == FALSE) {
+        if (error_clustering_1 == FALSE  & error_clustering_3 == FALSE) {
           
           # saving new clustering data as CSV
-          write.csv(new_clustering_data, here::here("data-files", "new_clustering_data"))
-        
-        # adding the updated clustering tab
-        insertTab(
-          inputId = "main_tabs",
-          # clustering update function tab ----
-          tabPanel(
-            "Updated Clustering",
-            br(),
-            br(),
-            textOutput("clustering_status"),
-            
-            fluidRow(
-              column(
-                width = 6,
-                h4("Section 1: Seleted Number of Clusters"),
-                textOutput("selected_clusters")
+          write.csv(new_clustering_data, here::here("data-files", "new_clustering_data.csv"))
+          
+          # adding the updated clustering tab
+          insertTab(
+            inputId = "main_tabs",
+            # clustering update function tab ----
+            tabPanel(
+              "Updated Clustering",
+              br(),
+              br(),
+              textOutput("clustering_status"),
+              
+              fluidRow(
+                column(
+                  width = 6,
+                  h4("Section 1: Seleted Number of Clusters"),
+                  textOutput("selected_clusters")
+                ),
+                column(
+                  width = 6,
+                  h4("Silhouette Score"),
+                  textOutput("silhouette_score")
+                )
               ),
-              column(
-                width = 6,
-                h4("Silhoutte Score"),
-                textOutput("silhoutte_score")
-              )
+              h4("Section 2: Silhouette Comparison"),
+              DTOutput("silhouette_comparison"),
+              
+              h4("Section 3: Cluster Sizes"),
+              DT::DTOutput("cluster_sizes"),
+              
+              h4("Section 4: Demographic Characteristics"),
+              DT::DTOutput("demographic_summary"),
+              
+              h4("Section 5: Educational Outcomes"),
+              DT::DTOutput("outcome_summary"),
+              
+              h4("Section 6: Statistical Comparisons"),
+              DT::DTOutput("kruskal_results"),
+              
+              h4("Section 7: School-Level Results"),
+              DT::DTOutput("school_results")
+              
+              
             ),
-            h4("Section 2: Silhoutte Comparison"),
-            DTOutput("silhoutte_comparison"),
-            
-            h4("Section 3: Cluster Sizes"),
-            DT::DTOutput("cluster_sizes"),
-            
-            #h4("Section 4: School Demographic Map"),
-            # plotlyOutput("cluster_map"),
-            
-            h4("Section 5:Demographic Characteristics"),
-            DT::DTOutput("demographic_summary"),
-            
-            h4("Section 6: Educational Outcomes"),
-            DT::DTOutput("outcome_summary"),
-            
-            h4("Section 7: Statistical Comparisons"),
-            DT::DTOutput("kruskal_results"),
-            
-            h4("Section 8: School-Level Results"),
-            DT::DTOutput("school_results")
-            
-            
-          ),
-          target = "Demographic Clustering"
-        )
+            target = "Demographic Clustering"
+          )
         }
       }
     }) |>
       bindEvent(input$new_clustering_data)
+    
+    if (file.exists(here::here("data-files", "new_clustering_data.csv"))) {
+      
+      # adding the updated clustering tab
+      insertTab(
+        inputId = "main_tabs",
+        # clustering update function tab ----
+        tabPanel(
+          "Updated Clustering",
+          br(),
+          br(),
+          textOutput("clustering_status"),
+          
+          fluidRow(
+            column(
+              width = 6,
+              h4("Section 1: Seleted Number of Clusters"),
+              textOutput("selected_clusters")
+            ),
+            column(
+              width = 6,
+              h4("Silhouette Score"),
+              textOutput("silhouette_score")
+            )
+          ),
+          h4("Section 2: Silhouette Comparison"),
+          DTOutput("silhouette_comparison"),
+          
+          h4("Section 3: Cluster Sizes"),
+          DT::DTOutput("cluster_sizes"),
+          
+          h4("Section 4: Demographic Characteristics"),
+          DT::DTOutput("demographic_summary"),
+          
+          h4("Section 5: Educational Outcomes"),
+          DT::DTOutput("outcome_summary"),
+          
+          h4("Section 6: Statistical Comparisons"),
+          DT::DTOutput("kruskal_results"),
+          
+          h4("Section 7: School-Level Results"),
+          DT::DTOutput("school_results")
+          
+          
+        ),
+        target = "Demographic Clustering"
+      )
+    }
     
     output$data_loading <- renderText({
       if (!(input$load_data > 0)) {
@@ -3277,9 +3320,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     
     output$select1 <- renderUI({
-      st_crs(readRDS(here::here("data-files", "new_block_data")))
-      st_crs(listed_data()$block_long)
-      st_crs(listed_data()$area_choices)
       selectInput("area_block", "Area", choices = listed_data()$area_choices, selected = listed_data()$area_choices[1])
     })
     
@@ -4257,7 +4297,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       } else {
         d <- listed_data()$data |> filter(variable == var)
         if (input$area_ind != "Citywide") {
-          print("test0")
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
         
@@ -6341,14 +6380,19 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
+        silhouette_comparison <- clustering_results()$silhouette_results |>
+          rename("Number of Clusters" = n_clusters, "Silhouette Score" = silhouette_score)
+        
         DT::datatable(
-          clustering_results()$silhouette_results,
+          silhouette_comparison,
           options = list(
             pageLength = 10,
             dom = "t"
           ),
           rownames = FALSE
-        )
+        ) |>
+          formatRound(columns = 2, digits = 2)
+          
         
       })
       
@@ -6356,8 +6400,11 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
+        cluster_sizes <- clustering_results()$cluster_sizes |>
+          rename("Cluster" = cluster, "Number of Schools" = n_schools)
+        
         DT::datatable(
-          clustering_results()$cluster_sizes,
+          cluster_sizes,
           options = list(
             dom = "t"
           ),
@@ -6371,14 +6418,18 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
+        demographic_summary <- clustering_results()$demographic_summary |>
+          rename("Cluster" = cluster, "Variables" = variables, "Mean" = mean, "Median" = median, "Std. Dev." = std, "Count" = count)
+        
         DT::datatable(
-          clustering_results()$demographic_summary,
+          demographic_summary,
           options = list(
             pageLength = 15,
             scrollX = TRUE
           ),
           rownames = FALSE
-        )
+        ) |>
+          formatRound(columns = c(3:5), digits = 2)
         
       })
       
@@ -6386,14 +6437,18 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
+        outcome_summary <- clustering_results()$outcome_summary |>
+          rename("Cluster" = cluster, "Variables" = variables, "Mean" = mean, "Median" = median, "Std. Dev." = std, "Count" = count)
+        
         DT::datatable(
-          clustering_results()$outcome_summary,
+          outcome_summary,
           options = list(
             pageLength = 15,
             scrollX = TRUE
           ),
           rownames = FALSE
-        )
+        ) |>
+          formatRound(columns = c(3:5), digits = 2)
         
       })
       
@@ -6401,14 +6456,18 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
+        kruskal_results <- clustering_results()$kruskal_results |>
+          rename("Outcome" = outcome, "H Statistic" = H_statistic, "P Value" = p_value)
+        
         DT::datatable(
-          clustering_results()$kruskal_results,
+          kruskal_results,
           options = list(
             pageLength = 15,
             scrollX = TRUE
           ),
           rownames = FALSE
-        )
+        ) |>
+          formatRound(columns = c(2:3), digits = 2)
         
       })
       
@@ -6416,15 +6475,17 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
-        DT::datatable(
-          clustering_results()$schools,
+        schools_updated <- clustering_results()$schools |>
+          select(any_of(updated_clustering_vars))
+        
+       DT::datatable(
+          schools_updated,
           options = list(
             pageLength = 15,
             scrollX = TRUE
           ),
           rownames = FALSE
         )
-        
       })
       # need to add stuff here to run when the button is clicked but they also need to be able to add csv
   }
