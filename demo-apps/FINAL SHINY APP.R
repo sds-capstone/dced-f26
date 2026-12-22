@@ -2337,7 +2337,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("Open Data DC"),
                 tags$ul(
-                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
                   tags$li("Land Use Diversity Score (0-1)"),
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
@@ -2358,9 +2357,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
-                  tags$li("Median Rent"),
-                  tags$li("Nursery School and Preschool Enrollment"),
-                  tags$li("Kindergarten Enrollment"),
                   tags$li("Employment Rate Age 20-24"),
                   tags$li("Employment Rate Age 25-29"),
                   tags$li("High School Graduation Percentage"),
@@ -2461,7 +2457,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("Open Data DC"),
                 tags$ul(
-                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
                   tags$li("Land Use Diversity Score (0-1)"),
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
@@ -2482,9 +2477,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
-                  tags$li("Median Rent"),
-                  tags$li("Nursery School and Preschool Enrollment"),
-                  tags$li("Kindergarten Enrollment"),
                   tags$li("Employment Rate Age 20-24"),
                   tags$li("Employment Rate Age 25-29"),
                   tags$li("High School Graduation Percentage"),
@@ -2535,7 +2527,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
                   tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
-                  tags$li("Percent Tracts Alleys and Parking Lots")
+                  tags$li("Percent Tract Alleys and Parking Lots")
                 ),
                 tags$i("Digital Access & Educational Resources"),
                 tags$ul(
