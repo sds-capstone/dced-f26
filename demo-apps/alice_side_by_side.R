@@ -3271,7 +3271,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     output$data_loading <- renderText({
       if (!(input$load_data > 0)) {
-        old_time <- file_info(here::here("data-files", "data"))$modification_time
+        old_time <- file_info(here::here("data-files", "data"))$modification_timea
         paste0("Up-to-date data were last loaded in on ", gsub("\\..*", "", old_time), ".")
       } else if (input$load_data > 0) {
         # ensuring that updated data are loaded in as soon as button is clicked

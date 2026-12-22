@@ -69,6 +69,18 @@ We pull data from many different sources. For more generalized data from Washing
 
 All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial Census are categorized by census tract, which we weighted by population to fit into their respective D.C. ward or neighborhood. In D.C., there are 8 wards with roughly equal populations, representing the 8 administrative and electoral districts making up the city. Neighborhoods are unofficial designations that do not represent administrative districts and have broader populations and size, but were aggregated using the same methodology. The dashboard also includes a limited set of variables counted by census blocks, which are much smaller units that make up a census tract, but include less data for privacy concerns. However, neither tracts, neighborhoods, nor wards can be cleanly matched to each other because they do not share the same boundaries. Blocks are our smallest visual data and refer to the minimal amount of area completely surrounded by streets. Cumulatively, we organized our data to be counted in estimates of census tract or school populations, percentages, or counts in a specific D.C. ward, block, tract, or neighborhood.
 
+```{r}
+#| label: fig-boundaries
+#| fig-cap: "Map of Washington, D.C., illustrating the overlap of the project’s geographic units: Census tracts (blue outlines), neighborhoods (green points), and wards (red outlines) overlap. Blocks are not shown for clarity."
+#| echo: false
+#| message: false
+#| warning: false
+
+knitr::include_graphics("images/dc_ward_boundaries.png")
+
+```
+
+
 ### Data Description
 
  To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-domains pertaining to demographics of upward mobility or their data sources. Most of our data is as the tract-level, so we use polygons to project our data onto maps of D.C (@tbl-outcome-categories)
