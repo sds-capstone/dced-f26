@@ -1823,7 +1823,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 6,
                        h5("Demographic Characteristics"),
-                       tableOutput("demographic_summary")
+                       tableOutput("demographic_summary_rerun")
                      ),
                      column(
                        width = 6,
