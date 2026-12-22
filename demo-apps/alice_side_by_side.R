@@ -4252,6 +4252,10 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         var <- input$var_right
       }
       
+      if (var %in% point_overlay_outcome_vars) {
+        var <- "Poverty Rate (%)"
+      }
+      
       if (var %in% indicator_vars()) {
         d <- listed_data()$school_all |> filter(variable == var)
         if (area_out != "Citywide") {
