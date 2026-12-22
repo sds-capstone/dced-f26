@@ -211,6 +211,15 @@ dme_theme <- bs_theme(
   # red headings
   bs_add_rules("h3, h4 { color: #be1e2e; }")
 
+# race vars
+race_vars <- c(
+  "Percent Black/African American",
+  "Percent Hispanic/Latino (Regardless of Race)",
+  "Percent White (Non-Hispanic)",
+  "Percent Asian",
+  "Percent All Other Race"
+)
+
 # school locations- dcps from the shapefile, charters from dc gis
 dcps_locations <- st_read(here::here("data-files", "school_geospatial"), quiet = TRUE) |>
   st_transform(4326) |>
@@ -3379,7 +3388,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3453,7 +3462,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_left", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3556,7 +3565,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         ),
         nav_menu(
           title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+          nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
         ),
         nav_menu(
           title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
@@ -3630,7 +3639,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           ),
           nav_menu(
             title = tags$b("Demographic Diversity", style = "color: #194d4d"),
-            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", "Percent White Only"), inline = TRUE))
+            nav_item(radioButtons(label = "", inputId = "var_right", selected = character(0), choices = c("Percent Foreign-Born", race_vars)))
           ),
           nav_menu(
             title = tags$b("Educational Attainment & Employment", style = "color: #7a4b00"),
