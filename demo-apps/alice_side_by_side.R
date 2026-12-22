@@ -3301,7 +3301,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
         # only rows where column name matches for ward
         d <- d |> filter(neighborhood == input$area1 | ward == input$area1)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", race_vars)) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -3332,7 +3332,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
       if (input$area2 != "Citywide") {
         d <- d |> filter(neighborhood == input$area2 | ward == input$area2)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", race_vars)) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -4134,7 +4134,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       if (input$area_out != "Citywide") {
         d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
       }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born", race_vars)) {
         d <- d |>
           mutate(
             var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
@@ -4242,7 +4242,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         if (input$area_ind != "Citywide") {
           d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
         }
-        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", race_vars)) {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
         } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area, .default = NA), summary_type = "percent land")
@@ -4287,7 +4287,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         if (area_out != "Citywide") {
           d <- d |> filter(neighborhood == area_out | ward == area_out)
         }
-        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", "Percent White Only")) {
+        if (var %in% c("Poverty Rate (%)", "Percent Foreign-Born", race_vars)) {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop, .default = NA), summary_type = "percent pop")
         } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
           d <- d |> mutate(var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area, .default = NA), summary_type = "percent land")
