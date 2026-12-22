@@ -4664,8 +4664,8 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         text = ~ paste0(
           short_name,
           ifelse(is.na(group), "", paste0("<br>", group)),
-          "<br>", input$school_x, ": ", round(x, 2),
-          "<br>", input$school_y, ": ", round(y, 2)
+          "<br>", school_x, ": ", round(x, 2),
+          "<br>", school_y, ": ", round(y, 2)
         ),
         hoverinfo = "text", showlegend = FALSE,
         marker = list(color = "#8856a7", symbol = d$shape, size = 9, opacity = 0.8)
