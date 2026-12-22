@@ -70,11 +70,12 @@ To bridge this gap, we collaborated with the DME to reimagine the Urban Institut
 
 ### Data Sources 
 
-We pull data from many different sources. For more generalized data from Washington, D.C., we use the 2020 decennial census data, which holds the most recent census information. We pull census data for every defined census tract in Washington, D.C., which is a complete count of every resident. We note that decennial census data has the lowest margin of error, as it is a complete count of the Washington, D.C., population, but it can still have discrepancies in census boundaries between years. For more up-to-date information, we use data from the American Community Survey (ACS) in 2024 to observe more accurate indicators of modern D.C. environments. The ACS allows us to collect more recent information, but it represents only a small subset of the D.C. population, as it is an annual survey that is optionally completed. 
+We pull data from many different sources. For more generalized data on Washington, D.C., we use the 2020 decennial census data [@census2020decennial], which holds the most recent census information. We pull census data for every defined census tract in Washington, D.C., which includes a complete count of every resident. Using decennial census data involves a small margin of error in comparison to other data recording methods, as it is a complete count of the Washington, D.C., population. For more up-to-date information, we use data from the American Community Survey (ACS) in 2024 to observe more accurate indicators of modern D.C. environments. The ACS allows us to collect more recent information, but it represents only a small subset of the D.C. population, as it is an annual survey that is optionally completed [@uscensus_acs_handbook]. 
   
-  Additionally, we incorporate data from both EdScape and Open Data DC and identified variables that seemed the most important for the goals of the project. Open Data DC is managed by the Enterprise Data team in the Office of the Chief Technology Officer and uses city government open data [@opendatadc]. ED Scape, created by the Office of the Deputy Mayor of Education (DME), carries downloadable data sets from the DME specific to schools in Washington, DC [@edscape]. 
+ Additionally, we incorporate data from both EdScape and Open Data DC and identify variables that seem the most important for the goals of the project. Open Data DC is managed by the Enterprise Data team in the Office of the Chief Technology Officer and uses city government open data [@opendatadc]. EDScape, created by the Office of the Deputy Mayor for Education (DME), carries downloadable datasets from the DME specific to schools in Washington, DC [@edscape]. 
 
-All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial Census are categorized by census tract, which we weighted by population to fit into their respective D.C. ward or neighborhood. In D.C., there are 8 wards with roughly equal populations, representing the 8 administrative and electoral districts making up the city. Neighborhoods are unofficial designations that do not represent administrative districts and have broader populations and size, but were aggregated using the same methodology. The dashboard also includes a limited set of variables counted by census blocks, which are much smaller units that make up a census tract, but include less data for privacy concerns. However, neither tracts, neighborhoods, nor wards can be cleanly matched to each other because they do not share the same boundaries. Blocks are our smallest visual data and refer to the minimal amount of area completely surrounded by streets. Cumulatively, we organized our data to be counted in estimates of census tract or school populations, percentages, or counts in a specific D.C. ward, block, tract, or neighborhood.
+All polygonal data downloaded via EdScape, Open Data DC, ACS, and the Decennial Census are categorized by census tract, ward, or neighborhood. In D.C., there are 8 wards with roughly equal populations, representing the 8 administrative and electoral districts making up the city. Neighborhoods are unofficial designations that do not represent administrative districts and have broader populations and size. The dashboard also includes a limited set of census block-level variables. Census blocks are much smaller units that make up a census tract, but include less data for privacy concerns. However, neither tracts, nor neighborhoods, nor wards can be cleanly matched to each other because they do not share the same boundaries. 
+Blocks are our smallest geographic unit, where each block represents a single land area bounded on all sides by streets. 
 
 ```{r}
 #| label: fig-boundaries
@@ -87,10 +88,9 @@ knitr::include_graphics("images/dc_ward_boundaries.png")
 
 ```
 
-
 ### Data Description
 
- To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-domains pertaining to demographics of upward mobility or their data sources. Most of our data is as the tract-level, so we use polygons to project our data onto maps of D.C (@tbl-outcome-categories)
+To make important distinctions between the ways we can visualize our data, we categorize our data into tract-level, block-level, and point data. Within each category, we organize our variables into different sub-categories based on their domain (e.g. education, demographics, economic outcomes, etc). Most of our data are at the tract level, and are visualized through polygons (@tbl-outcome-categories).
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -121,7 +121,7 @@ knitr::include_graphics("images/dc_ward_boundaries.png")
 
 : Categorized Polygonal Variables {#tbl-outcome-categories}
 
-As seen below are block data is also polygonal, but is mostly comprised of 2020 ACS data (@tbl-block-categories). It represents the smallest square footage per unit in comparison to the neighborhood and ward level, but is limited in variables. These variables are displayed separately than our tract-level data for clarity in the dashboard. 
+As seen below, our block data are also polygonal, but are mostly comprised of 2020 ACS data (@tbl-block-categories). Block-level data represent the smallest square footage per unit in comparison to the neighborhood and ward level, but are limited in variables. These variables are displayed separately from our tract-level data for clarity in the dashboard. 
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -135,7 +135,7 @@ As seen below are block data is also polygonal, but is mostly comprised of 2020 
 
 : Categorized Block Variables {#tbl-block-categories}
 
-Lastly, our point data is mostly comprised of school-level data, but we also have air quality monitoring sites as well (@tbl-point-categories). This data is organized into three main categories: Attendance, Classroom Metrics, and Other.  
+Lastly, our point data are mostly school-level data, with the exception of air quality monitoring sites (@tbl-point-categories). The school-level point data are organized into three main categories: Attendance, Classroom Metrics, and Other.  
 
 | Variable | Unit | Source |
 |---|---|---|
@@ -155,14 +155,15 @@ Lastly, our point data is mostly comprised of school-level data, but we also hav
 | 2024 Air Quality Monitoring Sites | map overlay, no units | Open Data DC |
 : Categorized Point Data Variables {#tbl-point-categories}
 
-  Ultimately, our tract-level data contains 54 different observable variables. 
+ In total, our tract-level data includes 54 observable variables. 
 
 #### Summary Statistics and Exploratory Data Analysis
-  Overall, our combined data contains 11,034 rows (observations), 54 variables, 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we have provided @fig-tracts below. 
-  
+
+  Overall, our combined data contains 11,034 observations, each representing an individual geographic unit or point location across 54 variables, covering 206 tracts, 107 neighborhoods, and 8 wards. To contextualize the spatial demographics of the number of census tracts per neighborhood, we provide @fig-tracts below. 
+
 ```{r}
 #| label: fig-tracts
-#| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to in them."
+#| fig-cap: "Histogram displaying the distribution of the number of census tracts aggregated to each D.C. neighborhood in our data. The x-axis represents the number of census tracts assigned to any given neighborhood. The y-axis shows how many neighborhoods have that number of tracts aggregated to them."
 #| echo: false
 #| message: false
 #| warning: false
@@ -192,11 +193,10 @@ ggplot(tracts_neighborhoods, aes(x = n)) +
   ) 
   
 ```
-  
-  Because census tracts contain roughly similar populations, we can understand the population distribution across neighborhoods in the D.C. area. It can be seen that most neighborhoods are made up of 1-2 census tracts, but some have as many as 8-9 tracts making them up. When looking into inequities across all of D.C., it is important to understand the population distribution and demographics. We account for these population differences by weighting 2020 census tracts by population. 
-  
-  For simplicity, the table below will contain 6 key variables that represent each of our tract-level categories: poverty, percent foreign-born, parks per capita, child development centers per capita, percent tract within a 15-minute walk of a health care facility, and one point variable: chronic absenteeism rate. 
-  
+Census tracts are designed to contain roughly similar populations, but their actual geographic size can vary. As seen in @fig-tracts, most D.C. neighborhoods comprise one or two tracts, though some include eight or nine.  This structure allows for a more granular look at individual neighborhoods and helps pinpoint how localized patterns contribute to broader inequities across D.C.
+
+For simplicity, (@tbl-summary-stats) below contains 6 key variables that represent each of our tract-level categories: poverty, percent foreign-born, parks per capita, child development centers per capita, percent of tracts within a 15-minute walk of a health care facility, and one point variable: chronic absenteeism rate. 
+
 ```{r}
 #| label: tbl-summary-stats
 #| tbl-cap: "Summary Statistics for Key Variables"
@@ -226,10 +226,11 @@ summary_stats <- key_variables_df |>
 
 kable(summary_stats, col.names = c("Variable", "Mean", "Median", "Standard Deviation", "Minimum", "Maximum"))
 ```
-  In @tbl-summary-stats, we show a quick summary of the statistics between our key variables. We can see that there is high variation in most of the data, with standard deviations in the 10s and 20s. Additionally, a lot of our percentages have minimums of 0% and maximums of 100%, highlighting the variety within the D.C. tract environments.
 
-While comparing our demographic and education-related variables at the tract level is difficult because the education variables are by school, we do have some demographic information by school. @fig-ward-1 and @fig-ward-2 below show scatterplots showing correlation (or lack thereof) between various demographic variables and various educational outcomes among DC K–12 students. Each point represents a school, and the graph is faceted by the ward each school is located within.
-  
+@tbl-summary-stats summarizes our key variables across D.C. census tracts. Most show substantial variation in their estimates, with minimums generally being at or around 0% and the maximums being at or close to 100%. For example, the share of students chronically absent has a mean of 38.20% and a standard deviation of 20.4 percentage points, with values ranging from 6.40% to 98.40%. Several variables are also skewed. The mean poverty rate (16.40%) is well above the median (11.10%), suggesting a small number of very high-poverty tracts. In contrast, the median share of a tract within a 15-minute walk of a health care facility is 99.99%, well above the mean of 88.60%, meaning that most tracts have near-complete access while a few have very little. Transit stops per capita is near zero for the typical tract (median 0.00) but reaches 0.97 in at least one census tract. Together, these wide ranges highlight why granular mapping is necessary rather than relying on citywide averages alone.
+
+While comparing our demographic and education-related variables at the tract level is difficult because the education variables are by school, we do have some demographic information by school. @fig-ward-1 and @fig-ward-2 show scatterplots displaying correlation (or lack thereof) between various demographic variables and various educational outcomes among D.C. K–12 students. Each point represents a school, and the graph is faceted by the ward each school is located within.
+
 ```{r}
 #| echo: false
 #| warning: false
@@ -267,7 +268,7 @@ ggplot(dcps_plot, aes(x = `Economically Disadvantaged Enrolled`, y = `Chronicall
   theme_minimal()
 ```
 
-In @fig-ward-1, we see a positive correlation across all wards between the percent of economically disadvantaged students in a school and the percent of chronically absent students. This suggests that the impact of economic disadvantage on chronic absenteeism, and potential levers for supporting economically disadvantaged students’ attendance, may be compelling areas for further study. Additionally, we see economic disparities across wards; economically disadvantaged students are much more prevalent in Ward 7 and 8 schools than in, for example, Ward 3 schools.
+In @fig-ward-1, we see a positive correlation across all wards between the percent of economically disadvantaged students in a school and the percent of chronically absent students. This suggests that the association between economic disadvantage and chronic absenteeism, and so potential levers for supporting economically disadvantaged students’ attendance, may be compelling areas for further study. Additionally, we observe economic disparities across wards; Ward 7 and 8 schools have higher rates of student economic disadvantage than, for example, Ward 3 or Ward 4. This is exhibited in Lafayette ES and Anita J. Turner ES, which are highlighted in @fig-ward-1. It can be seen that Anita J. Turner ES’s student body consists of over 75% economically disadvantaged students and exhibits a chronic absenteeism rate of around 50%. This is consistent with the economic indicators of Ward 8, which exhibits higher unemployment and lower median household income relative to nearby wards in D.C. This is contrasted by a more affluent Ward 4 school like Lafayette ES, which has a low percentage of economically disadvantaged students and a low percentage of students that are chronically absent. 
 
 ```{r}
 #| label: fig-ward-2
@@ -288,9 +289,7 @@ labs(y = "3rd-Graders Meeting or Exceeding ELA Requirements") +
   theme_minimal()
 ```
 
-
-  
-  As aforementioned, D.C. is characterized by its variable discrepancies across the city. This is highlighted in @fig-ward-2, where we see great variation across wards in whether or not 3rd-graders are meeting ELA requirements. Notably, nearly every school in Wards 1, 7, and 8 has less than 50% of students meeting requirements, while nearly every school in Ward 3 has more than 50% of students meeting requirements. Interestingly, the relationship between percent English-learners and percent meeting ELA requirements seems to vary across wards, suggesting that other variables are also at play in terms of whether or not 3rd-graders tend to meet ELA requirements.
+As noted above, D.C. is characterized by its stark disparities across the city. This is highlighted in @fig-ward-2, where we see great variation across wards in whether 3rd-graders are meeting ELA requirements. Notably, nearly every school in Wards 1, 7, and 8 has less than 50% of students meeting requirements, while nearly every school in Ward 3 has more than 50% of students meeting requirements. We see that Anita J. Turner ES in Ward 8 has almost 0% of 3rd-graders meeting or exceeding ELA requirements, while Lafayette ES has almost 75% of its students meeting or exceeding their requirements. Interestingly, the relationship between percent English learners and percent meeting ELA requirements seems to vary across wards, suggesting that other variables are also at play in terms of whether or not 3rd-graders tend to meet ELA requirements.
   
   
 ## Methods {#sec-methods}
