@@ -1823,7 +1823,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                      column(
                        width = 6,
                        h5("Demographic Characteristics"),
-                       tableOutput("demographic_summary_rerun")
+                       tableOutput("demographic_summary")
                      ),
                      column(
                        width = 6,
@@ -3236,7 +3236,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
               DT::DTOutput("cluster_sizes"),
               
               h4("Section 4: Demographic Characteristics"),
-              DT::DTOutput("demographic_summary"),
+              DT::DTOutput("demographic_summary_rerun"),
               
               h4("Section 5: Educational Outcomes"),
               DT::DTOutput("outcome_summary"),
@@ -3287,7 +3287,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
           DT::DTOutput("cluster_sizes"),
           
           h4("Section 4: Demographic Characteristics"),
-          DT::DTOutput("demographic_summary"),
+          DT::DTOutput("demographic_summary_rerun"),
           
           h4("Section 5: Educational Outcomes"),
           DT::DTOutput("outcome_summary"),
@@ -6157,11 +6157,11 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         
         req(clustering_results())
         
-        demographic_summary <- clustering_results()$demographic_summary_rerun |>
+        demographic_summary_rerun <- clustering_results()$demographic_summary_rerun |>
           rename("Cluster" = cluster, "Variables" = variables, "Mean" = mean, "Median" = median, "Std. Dev." = std, "Count" = count)
         
         DT::datatable(
-          demographic_summary,
+          demographic_summary_rerun,
           options = list(
             pageLength = 15,
             scrollX = TRUE
