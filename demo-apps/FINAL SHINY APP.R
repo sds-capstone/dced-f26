@@ -1,4 +1,4 @@
-# run in console - shiny::runApp("demo-apps/alice_side_by_side.R")
+# run in console - shiny::runApp("demo-apps/FINAL SHINY APP.R")
 
 # RUN python_setup.R before running the code now to connect your python environment to R so that we can load my python source code - ayla
 # 1. Packages ----
@@ -1531,7 +1531,7 @@ load <- function(new_data) {
     theme = dme_theme,
     # this fixes the HTML for the legend so the NA value part goes below the legend
     HTML(html_fix),
-    titlePanel("Visualizing Educational and Upward Mobility Data in Washington D.C."),
+    titlePanel("Education and Upward Mobility in D.C -- An Interactive Data Visualization"),
     # list of tabs on top
     # 3.1.1 Landing Page ----
     tabsetPanel(
@@ -2337,7 +2337,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("Open Data DC"),
                 tags$ul(
-                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
                   tags$li("Land Use Diversity Score (0-1)"),
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
@@ -2358,9 +2357,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
-                  tags$li("Median Rent"),
-                  tags$li("Nursery School and Preschool Enrollment"),
-                  tags$li("Kindergarten Enrollment"),
                   tags$li("Employment Rate Age 20-24"),
                   tags$li("Employment Rate Age 25-29"),
                   tags$li("High School Graduation Percentage"),
@@ -2411,7 +2407,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
                   tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
-                  tags$li("Percent Tracts Alleys and Parking Lots")
+                  tags$li("Percent Tract Alleys and Parking Lots")
                 ),
                 tags$i("Digital Access & Educational Resources"),
                 tags$ul(
@@ -2461,7 +2457,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                 style = "border-width: 3px; border-color: #194d4d; background-color: white",
                 tags$b("Open Data DC"),
                 tags$ul(
-                  tags$li("Affordable Housing Units Constructed Since 2015 Per Capita"),
                   tags$li("Land Use Diversity Score (0-1)"),
                   tags$li("Percent Positive Land Uses"),
                   tags$li("Parks Per Capita"),
@@ -2482,9 +2477,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent All Other Race"),
                   tags$li("Poverty Rate (%)"),
                   tags$li("Median Household Income"),
-                  tags$li("Median Rent"),
-                  tags$li("Nursery School and Preschool Enrollment"),
-                  tags$li("Kindergarten Enrollment"),
                   tags$li("Employment Rate Age 20-24"),
                   tags$li("Employment Rate Age 25-29"),
                   tags$li("High School Graduation Percentage"),
@@ -2535,7 +2527,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant or Blighted House"),
                   tags$li("Percent Tract Within 2-Minute Walk of Vacant Lot"),
                   tags$li("Percent Sidewalks Within 30 Feet of Streetlight"),
-                  tags$li("Percent Tracts Alleys and Parking Lots")
+                  tags$li("Percent Tract Alleys and Parking Lots")
                 ),
                 tags$i("Digital Access & Educational Resources"),
                 tags$ul(
@@ -3343,70 +3335,6 @@ platform for public reporting, equitable resource allocation, and data-driven de
     
     
     # 4.1.1 Reactive Filters for Maps ----
-    # reactive filter for map1
-    filtered1 <- reactive({
-      d <- listed_data()$data |> filter(variable == input$var1)
-      if (input$area1 != "Citywide") {
-        # only rows where column name matches for ward
-        d <- d |> filter(neighborhood == input$area1 | ward == input$area1)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-    # same thing for filter 
-    filtered2 <- reactive({
-      d <- listed_data()$data |> filter(variable == input$var2)
-      if (input$area2 != "Citywide") {
-        d <- d |> filter(neighborhood == input$area2 | ward == input$area2)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-    
     output$tract_vars_left <- renderUI({
       
       choices_list <- list(
@@ -3903,26 +3831,21 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
   
     # 4.1.2 Make Map Function for each Dataset ====
 
-    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_new_points = NULL) {
 
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
-
-      # Una, this is Alice! I realized the problem was that the second statement was supposed to be an "if else"
-      # If is a point shapefile, will show circles
-      if (all(st_geometry_type(map_data) == "POINT")) {
-        # Una, this is Alice! I realized the problem was that the second statement was supposed to be an "if else"
-        # If is a point shapefile, will show circles
+      if (unique(map_data$variable) %in% listed_data()$data$variable) {
         m <- leaflet(map_data) |>
           leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-          addCircles(
-            color = ~ pal(estimate), radius = 250, fillOpacity = 0.9,
+          addPolygons(
+            color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
             label = ~ paste0(
               short_name, " | ",
               case_when(dollars == TRUE ~ "$",
                 .default = ""
               ),
-              case_when(!isna(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
+              case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
                 .default = "No data"
               ),
               case_when(percent == TRUE ~ "%",
@@ -3930,49 +3853,26 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
               )
             )
           ) |>
-          addLegend(pal = pal, values = ~data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-      } else {
-        # If it is a polygod shapefile, will show polygons
-
-        if (unique(map_data$variable) %in% listed_data()$data$variable) {
-          m <- leaflet(map_data) |>
-            leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-            addPolygons(
-              color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
-              label = ~ paste0(
-                short_name, " | ",
-                case_when(dollars == TRUE ~ "$",
-                  .default = ""
-                ),
-                case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
-                  .default = "No data"
-                ),
-                case_when(percent == TRUE ~ "%",
-                  .default = ""
-                )
+          addLegend(pal = pal, values = ~listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
+      } else if (unique(map_data$variable) %in% listed_data()$block_long$variable) {
+        m <- leaflet(map_data) |>
+          leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
+          addPolygons(
+            color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
+            label = ~ paste0(
+              short_name, " | ",
+              case_when(dollars == TRUE ~ "$",
+                .default = ""
+              ),
+              case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
+                .default = "No data"
+              ),
+              case_when(percent == TRUE ~ "%",
+                .default = ""
               )
-            ) |>
-            addLegend(pal = pal, values = ~listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(prefix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$dollars), "$", ""), suffix = ifelse(TRUE %in% unique(listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-        } else if (unique(map_data$variable) %in% listed_data()$block_long$variable) {
-          m <- leaflet(map_data) |>
-            leaflet::addProviderTiles("Stadia.StamenTonerLite") |>
-            addPolygons(
-              color = "black", weight = 1, fillColor = ~ pal(estimate), fillOpacity = 0.7,
-              label = ~ paste0(
-                short_name, " | ",
-                case_when(dollars == TRUE ~ "$",
-                  .default = ""
-                ),
-                case_when(!is.na(estimate) ~ format(estimate, big.mark = ",", scientific = FALSE),
-                  .default = "No data"
-                ),
-                case_when(percent == TRUE ~ "%",
-                  .default = ""
-                )
-              )
-            ) |>
-            addLegend(pal = pal, values = ~listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
-        }
+            )
+          ) |>
+          addLegend(pal = pal, values = ~listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$estimate, title = unique(map_data$variable), labFormat = labelFormat(suffix = ifelse(TRUE %in% unique(listed_data()$block_long[listed_data()$block_long$variable == unique(map_data$variable), ]$percent), "%", "")), na.label = "No data")
       }
 
       if (show_parks) {
@@ -3981,41 +3881,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             data = listed_data()$dc_parks_overlay, group = "parks", fillColor = "forestgreen", fillOpacity = 0.6, color = "darkgreen", weight = 1,
             label = ~ paste0(NAME)
           )
-      }
-      if(show_elascores) {
-        ela_pal <- colorNumeric(palette = "YlGn", domain = listed_data()$elascores_geom$estimate)
-        
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$elascores_geom, radius = 6, color = "red", weight = 1,
-            fillColor = ~ela_pal(estimate), fillOpacity = 0.9,
-            label = ~paste0(`School Code`)
-          ) |>
-          addLegend(
-            data = listed_data()$elascores_geom, pal = ela_pal, values = ~estimate,
-            title = "Percent 3rd Graders Meeting/Exceeding ELA Requirements",
-            position = "bottomright",
-            label = ~ paste0(NAME)
-          )
-        
-      }
-      
-      if(show_mathscores) {
-        math_pal <- colorNumeric(palette = "OrRd", domain = listed_data()$mathscores_geom$estimate)
-        
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$mathscores_geom, radius = 6, color = "red", weight = 1,
-            fillColor = ~math_pal(estimate), fillOpacity = 0.9,
-            label = ~paste0(`School Code`)
-          ) |>
-          addLegend(
-            data = listed_data()$mathscores_geom, pal = math_pal, values = ~estimate,
-            title = "Percent 8th Graders Meeting/Exceeding Math Requirements",
-            position = "bottomright",
-            label = ~ paste0(NAME)
-          )
-        
       }
       if (show_air_quality) {
         air_quality_pal <- colorNumeric(
@@ -4112,107 +3977,8 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         theme_minimal()
     }
 
-    make_hist <- function(map_data) {
-      ggplot(st_drop_geometry(map_data), aes(x = estimate)) +
-        geom_histogram(bins = 15, fill = "#8856a7", color = "white") +
-        labs(x = unique(map_data$variable), y = "Count") +
-        theme_minimal()
-    }
-    
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
-    # two maps output
-    output$map1 <- renderLeaflet({
-      make_map(filtered1(), show_air_quality = input$show_air_quality1, show_parks = input$show_parks1, show_elascores = input$show_elascores1, show_mathscores = input$show_mathscores1)
-    })
-    output$map2 <- renderLeaflet({
-      make_map(filtered2(), show_air_quality = input$show_air_quality2, show_parks = input$show_parks2, show_elascores = input$show_elascores2, show_mathscores = input$show_mathscores2)
-    })
-
-    # two summary stats output
-    output$stats1 <- renderTable({
-      make_stats(filtered1())
-    })
-    output$stats2 <- renderTable({
-      make_stats(filtered2())
-    })
-
-    # two histogram output
-    output$hist1 <- renderPlot({
-      make_hist(filtered1())
-    })
-    output$hist2 <- renderPlot({
-      make_hist(filtered2())
-    })
-
-    # overall percent output
-    output$pct1 <- renderText({
-      if (unique(filtered1()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered1()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered1()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered1()$var_count, na.rm = TRUE) / sum(filtered1()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    output$pct2 <- renderText({
-      if (unique(filtered2()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered2()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered2()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered2()$var_count, na.rm = TRUE) / sum(filtered2()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    
     # 4.1.4.1 Indicator and Outcome Comparison Tab ====
-    # indicator side- school points for the attendance and CLASS scores
-    filtered_ind <- reactive({
-      req(input$area_ind)
-      req(input$ind_var)
-      d <- listed_data()$school_indicators |> filter(variable == input$ind_var)
-      if (input$area_ind != "Citywide") {
-        d <- d |> filter(neighborhood == input$area_ind | ward == input$area_ind)
-      }
-      req(nrow(d) > 0)
-      d
-    })
-
-    # outcome side- same as filtered1 but w the outcome inputs
-    filtered_out <- reactive({
-      d <- listed_data()$data |> filter(variable == input$out_var)
-      if (input$area_out != "Citywide") {
-        d <- d |> filter(neighborhood == input$area_out | ward == input$area_out)
-      }
-      if (unique(d$variable) %in% c("Poverty Rate (%)", "Percent Foreign-Born")) {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(pop) ~ (estimate / 100) * pop,
-              .default = NA
-            ),
-            summary_type = "percent pop"
-          )
-      } else if (substr(unique(d$variable), 1, 20) == "Percent Tract Within") {
-        d <- d |>
-          mutate(
-            var_count = case_when(!is.na(estimate) & !is.na(land_area) ~ (estimate / 100) * land_area,
-              .default = NA
-            ),
-            summary_type = "percent land"
-          )
-      } else if (unique(d$variable) %in% c("Crimes Per Capita in 2025", "Child Development Centers Per Capita", "Affordable Housing Units Constructed Since 2015 Per Capita", "Transit Stops Per Capita", "Parks Per Capita")) {
-        d <- d |>
-          mutate(var_count = estimate * pop, summary_type = "per capita")
-      } else {
-        d <- d |>
-          mutate(var_count = NA, summary_type = "none")
-      }
-      d
-    })
-
     # map for the school points, make_map uses data for the colors so needed a separate one
     make_school_map <- function(map_data) {
       # colors use all schools for that variable so they stay the same when you change area
@@ -4229,39 +3995,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         addLegend(pal = pal, values = all_vals, title = unique(map_data$variable), labFormat = labelFormat(suffix = suffix))
     }
 
-    # indicator outputs
-    output$map_ind <- renderLeaflet({
-      make_school_map(filtered_ind())
-    })
-    output$stats_ind <- renderTable({
-      make_stats(filtered_ind())
-    })
-    output$hist_ind <- renderPlot({
-      make_hist(filtered_ind())
-    })
-
-    # outcome outputs
-    output$map_out <- renderLeaflet({
-      make_map(filtered_out(), show_air_quality = input$show_air_quality_out, show_parks = input$show_parks_out)
-    })
-    output$stats_out <- renderTable({
-      make_stats(filtered_out())
-    })
-    output$hist_out <- renderPlot({
-      make_hist(filtered_out())
-    })
-    output$pct_out <- renderText({
-      if (unique(filtered_out()$summary_type == "per capita")) {
-        paste("Per capita statistic for overall area:", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$pop, na.rm = TRUE)), 2))
-      } else if (unique(filtered_out()$summary_type == "percent land")) {
-        paste0("Overall percentage for land area: ", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$land_area, na.rm = TRUE)) * 100, 2), "%")
-      } else if (unique(filtered_out()$summary_type == "percent pop")) {
-        paste0("Overall percentage for area population: ", round((sum(filtered_out()$var_count, na.rm = TRUE) / sum(filtered_out()$pop, na.rm = TRUE)) * 100, 2), "%")
-      } else {
-        ""
-      }
-    })
-    
     # 4.1.4.2 Indicator & Outcome Comparison Tab - Alternative UI
     
     # defining indicator variables
