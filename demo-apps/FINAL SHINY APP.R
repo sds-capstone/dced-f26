@@ -228,6 +228,12 @@ school_names <- read.csv(here::here("data-files", "abs_data_demograph.csv"), col
   transmute(SCHOOL_ID = as.integer(School.Code), short_name = School.Name) |>
   distinct(SCHOOL_ID, .keep_all = TRUE)
 
+# score ranges to midpoints
+clean_score <- function(x) {
+  x <- recode(x, "<1%" = "0.5", "<5%" = "2.5", "<=10%" = "5", ">=90%" = "95", ">95%" = "97.5", ">99%" = "99.5")
+  suppressWarnings(as.numeric(x))
+}
+
 prep_geom <- function(x, id_col, var_name) {
   x |>
     filter(!st_is_empty(geometry), !is.na(estimate)) |>
@@ -1094,7 +1100,7 @@ load <- function(new_data) {
       rename("SCHOOL_ID" = "School Code") |>
       mutate(variable = "Percent 3rd Grade Students Meeting/Exceeding ELA Requirements") 
     
-    clean_3rd_ela$Percent <- as.integer(gsub("[<>%]", "", clean_3rd_ela$Percent))
+    clean_3rd_ela$Percent <- as.integer(clean_score(clean_3rd_ela$Percent))
    
     
     dcps_locs <-   st_read(here::here("data-files", "dcps_geom"), quiet = TRUE) |>
@@ -1123,7 +1129,7 @@ load <- function(new_data) {
       rename("SCHOOL_ID" = "School Code") |>
       mutate(variable = "Percent 8th Grade Students Meeting/Exceeding Algebra Requirements") 
     
-    clean_8th_math$Percent <- as.integer(gsub("[<>%]", "", clean_8th_math$Percent))
+    clean_8th_math$Percent <- as.integer(clean_score(clean_8th_math$Percent))
     
     
     
@@ -1353,7 +1359,7 @@ load <- function(new_data) {
                         "CLASS - Pre-K Instructional Support" = "CLASS Metric - Pre-K Instructional Support"
       ),
       # n<10 making NA
-      estimate = suppressWarnings(as.numeric(Metric.Score)),
+      estimate = clean_score(Metric.Score),
       SCHOOL_ID = as.integer(School.Code),
       short_name = School.Name
     ) |>
@@ -1398,7 +1404,7 @@ load <- function(new_data) {
     ) |>
     mutate(
       variable = Metric,
-      estimate = suppressWarnings(as.numeric(Metric.Score)),
+      estimate = clean_score(Metric.Score),
       SCHOOL_ID = as.integer(School.Code),
       short_name = School.Name
     ) |>
@@ -1657,7 +1663,7 @@ platform for public reporting, equitable resource allocation, and data-driven de
 
       # 3.1.3 Block DC Tab ----
       tabPanel(
-        "Block/Neighborhood/School Breakdown",
+        "Block Breakdown",
         tags$b("This page can be used to observe select variables by D.C. block."),
         fluidRow(
           column(
@@ -6414,11 +6420,11 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
       })
       
       
-      output$demographic_summary <- DT::renderDT({
+      output$demographic_summary_rerun <- DT::renderDT({
         
         req(clustering_results())
         
-        demographic_summary <- clustering_results()$demographic_summary |>
+        demographic_summary <- clustering_results()$demographic_summary_rerun |>
           rename("Cluster" = cluster, "Variables" = variables, "Mean" = mean, "Median" = median, "Std. Dev." = std, "Count" = count)
         
         DT::datatable(
