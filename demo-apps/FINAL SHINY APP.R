@@ -3839,7 +3839,7 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
   
     # 4.1.2 Make Map Function for each Dataset ====
 
-    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_elascores = FALSE, show_mathscores = FALSE, show_new_points = NULL) {
+    make_map <- function(map_data, show_air_quality = FALSE, show_parks = FALSE, show_new_points = NULL) {
 
       pal <- colorNumeric(colorRamp(c("#F7FBFC", "#8B95C5", "#4D004A", "#140013"), interpolate = "spline"), domain = listed_data()$data[listed_data()$data$variable == unique(map_data$variable), ]$estimate)
 
@@ -3917,41 +3917,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
             data = listed_data()$dc_parks_overlay, group = "parks", fillColor = "forestgreen", fillOpacity = 0.6, color = "darkgreen", weight = 1,
             label = ~ paste0(NAME)
           )
-      }
-      if(show_elascores) {
-        ela_pal <- colorNumeric(palette = "YlGn", domain = listed_data()$elascores_geom$estimate)
-        
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$elascores_geom, radius = 6, color = "red", weight = 1,
-            fillColor = ~ela_pal(estimate), fillOpacity = 0.9,
-            label = ~paste0(`School Code`)
-          ) |>
-          addLegend(
-            data = listed_data()$elascores_geom, pal = ela_pal, values = ~estimate,
-            title = "Percent 3rd Graders Meeting/Exceeding ELA Requirements",
-            position = "bottomright",
-            label = ~ paste0(NAME)
-          )
-        
-      }
-      
-      if(show_mathscores) {
-        math_pal <- colorNumeric(palette = "OrRd", domain = listed_data()$mathscores_geom$estimate)
-        
-        m <- m |>
-          addCircleMarkers(
-            data = listed_data()$mathscores_geom, radius = 6, color = "red", weight = 1,
-            fillColor = ~math_pal(estimate), fillOpacity = 0.9,
-            label = ~paste0(`School Code`)
-          ) |>
-          addLegend(
-            data = listed_data()$mathscores_geom, pal = math_pal, values = ~estimate,
-            title = "Percent 8th Graders Meeting/Exceeding Math Requirements",
-            position = "bottomright",
-            label = ~ paste0(NAME)
-          )
-        
       }
       if (show_air_quality) {
         air_quality_pal <- colorNumeric(
@@ -4048,13 +4013,6 @@ if (!file.exists(here::here("data-files", "new_school_data"))) {
         theme_minimal()
     }
 
-    make_hist <- function(map_data) {
-      ggplot(st_drop_geometry(map_data), aes(x = estimate)) +
-        geom_histogram(bins = 15, fill = "#8856a7", color = "white") +
-        labs(x = unique(map_data$variable), y = "Count") +
-        theme_minimal()
-    }
-    
     # 4.1.4 All Outputs - Maps, Stats, Histogram, Percent ----
     # 4.1.4.1 Indicator and Outcome Comparison Tab ====
     # map for the school points, make_map uses data for the colors so needed a separate one
